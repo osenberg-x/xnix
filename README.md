@@ -3,6 +3,18 @@
 NixOS 26.05 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1.7）实现，
 并针对这台 VMware 虚机的真实事实做了适配（差异见 [NOTES.md](NOTES.md)）。
 
+## 当前状态（本机，2026-11-27）
+
+- 已 `nixos-rebuild switch --flake .#station` 并重启验证：系统即本仓库配置
+  （NixOS 26.05 + Hyprland 0.55.4），hostname `station`，
+  `home-manager-nixos.service` active，`systemctl --failed` 为空。
+- `Hyprland --verify-config` 输出 `config ok`。
+- **图形会话尚未跑起来**：这台 VMware 虚机没开 3D 加速，Hyprland 初始化 EGL
+  失败（`DRI2: failed to create screen`，详见 NOTES §9）。在 VM 设置里勾上
+  “Accelerate 3D graphics” 并开机后，在控制台跑 `start-hyprland` 即可。
+- 维护入口：`ssh nixos@192.168.98.184`（密码 `nixos`，sudo 同密码）。
+
+
 ## 目录
 
 ```
@@ -55,4 +67,6 @@ start-hyprland
 2. `git clone <repo> ~/ferrinix`。
 3. 用自己的 `nixos-generate-config` 结果替换 `hosts/hardware-station.nix`；
    非 EFI 机器保留 GRUB，EFI 机器改成 `boot.loader.systemd-boot`。
-4. `sudo nixos-rebuild switch --flake ~/ferrinix#station`。
+4. 在 VMware 里勾上 “Accelerate 3D graphics”（Hyprland 要 EGL），否则只能
+   跑 TTY，进不了桌面。
+5. `sudo nixos-rebuild switch --flake ~/ferrinix#station`。

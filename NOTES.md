@@ -69,8 +69,64 @@ VMware 虚机、BIOS 固件、已有一个 `nixos` 账号。下面每条都是**
 - 方案 §2.2 里 `wallpaper = ../../assets/wallpaper.jpg` 的相对路径基准是
   `hosts/profiles/station.nix` 自己，不是 flake 根——本仓库按此放置。
 
-## 9. 虚机运行 Hyprland 的已知边界（方案 §11.5）
+## 9. 虚机跑 Hyprland 的现实边界（方案 §11.5 的实测版）
 
-- 本机有 `/dev/dri/card0` + `renderD128`（vmwgfx），但 VMware 的 3D 加速
-  不是真 GPU；动画掉帧、blur 开销大属于虚机现象，不能反推上游质量。
-- HDR/ICC、NVIDIA、HiDPI、合盖休眠、输入法候选框位置：虚机验不了。
+- 本机有 `/dev/dri/card0` + `renderD128`（vmwgfx），但 vmx 里**没有**
+  `mks.enable3d`，也就是 VMware 的 3D 加速是关的。vmwgfx 这时不提供 EGL/GBM。
+- 实测启动 `Hyprland` 会崩在 aquamarine 初始化：
+  `CDRMRenderer(drm): Using device /dev/dri/card0` →
+  `[EGL] Command eglInitialize errored out with EGL_NOT_INITIALIZED (0x12289): DRI2: failed to create screen`
+  → `CDRMRenderer: fail, eglInitialize failed` → 崩溃，crash report 在
+  `~/.cache/hyprland/hyprlandCrashReport*.txt`。
+- 这不是配置问题：配置本身已被 `Hyprland --verify-config` 判为 `config ok`；
+  缺的是 VM 的 3D。开法：虚机关机 → Settings → Display →
+  勾选 “Accelerate 3D graphics”（或在 vmx 里加 `mks.enable3d = "TRUE"`）→
+  开机；在控制台以 nixos 登录后跑 `start-hyprland`。
+- 开 3D 后动画掉帧、blur 开销大仍是虚机现象，不能反推上游质量；
+  HDR/ICC、NVIDIA、HiDPI、合盖休眠、输入法候选框位置在虚机里验不了。
+
+## 10. Home Manager 激活停在 dconfSettings（首次 switch 会踩）
+
+- 现象：`nixos-rebuild switch` 末尾 `home-manager-nixos.service` 失败：
+  `Activating dconfSettings` →
+  `error: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable`，
+  HM 半途退出，`~/.config` 一个文件都没生成。
+- 根因：`hm-setup-env` 会从 `systemctl --user show-environment` 导入
+  `DBUS_SESSION_BUS_ADDRESS`；激活脚本看到该变量就把 `DCONF_DBUS_RUN_SESSION`
+  置空、直接连**用户总线**。如果用户总线启动得比 `programs.dconf.enable`
+  生效更早（首次 switch 正是如此），它的 servicedir 里还没有
+  `ca.desrt.dconf.service`，于是 “not activatable”。
+- 处理：给该 unit 补 `XDG_DATA_DIRS`：
+  `systemd.services.home-manager-nixos.environment.XDG_DATA_DIRS = "/run/current-system/sw/share";`
+  这样开机时没有用户总线、走 `dbus-run-session` 也能找到 dconf 的 service 文件；
+  有用户总线并且该总线已知道 dconf 时照常直连。
+- 验证：重启后 `systemctl is-active home-manager-nixos` = `active`，
+  `~/.config/hypr/`、`~/.config/foot/` 等生成，`systemctl --failed` 为空。
+
+## 11. Hyprland 0.55.4 的键位语法（方案 §2.8 原样会报错）
+
+`Hyprland --verify-config` 抓出 4 类错误，已全部改掉：
+
+1. `bind=SUPER TAB, workspace, +1` 只有 3 段，被解析成 key=workspace、
+   dispatcher=+1（`Invalid dispatcher: +1`）。改成 4 段
+   `SUPER, TAB, workspace, +1`。
+2. `togglesplit` 在 0.55 里不是顶层 dispatcher（`Invalid dispatcher: togglesplit`），
+   改成 `layoutmsg, togglesplit`。
+3. `bindm=SUPER, mouse2, M, movewindow` 多了一个标志位（`bind: too many args`），
+   改成 `bindm = SUPER, mouse:273, movewindow` / `mouse:274`（273=BTN_RIGHT，
+   274=BTN_MIDDLE）。
+4. `general.borders`、`decoration.animate_windows` 两个选项不存在，分别改成
+   `general.border_size`、删掉 `animate_windows`（动画总开关是 `animations.enabled`）。
+
+修完后 `Hyprland --verify-config` 输出 `config ok`。
+
+## 12. 本机验证记录（2026-11-27）
+
+- `nix eval`：station / off / installer 三个配置都能求值；
+  station 上 hyprland 0.55.4、distroName=Ferrinix、inputMethod=fcitx5。
+- `nixos-rebuild switch --flake .#station` 成功两次；重启后
+  `/run/current-system` 指向新系统，`systemctl --failed` 为空。
+- `home-manager-nixos.service` = active，`~/.config/hypr/hyprland.conf` 存在。
+- `Hyprland --verify-config` = `config ok`。
+- 未验证：真实图形会话（VM 缺 3D，见 §9）；`nix build .#iso` 未在本机构建。
+
