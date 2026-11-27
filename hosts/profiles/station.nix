@@ -1,0 +1,23 @@
+{
+  # 这不是 NixOS option，是普通 attrset：fnix 写回时没有类型/优先级陷阱
+  hostname = "station";
+  timezone = "Asia/Shanghai";
+  locale = "zh_CN.UTF-8";
+
+  desktop = {
+    compositor = "hyprland";        # "hyprland" | "wayfire" | "sway" | "none"
+    keymap = "omarchy-like";        # 对应 home/keybinds/<name>.nix
+    configType = "hyprlang";        # 必须显式：HM 默认随 home.stateVersion 漂到 "lua"
+    notifications = "mako";         # "mako" | "swaync" | "none"
+    launcher = "fuzzel";            # "fuzzel" | "anyrun" | "none"
+  };
+
+  theming = {
+    enable = true;
+    wallpaper = ../../assets/wallpaper.jpg;   # 相对**本文件**（在 hosts/profiles/），不是相对 flake 根
+    scheme = "gruvbox-dark-hard";             # pkgs.base16-schemes 里的主题名
+  };
+
+  # 声明式装包入口：`ferrinix install <pkg>` 就是往这里加一行
+  apps = [ "firefox" "git" "curl" "helix" ];
+}
