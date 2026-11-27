@@ -36,8 +36,12 @@
     pulse.enable = true;
   };
 
-  # 中文输入
-  i18n.inputMethod.enabled = "fcitx5";
+  # 中文输入：26.05 里 `i18n.inputMethod.enabled` 已标记 deprecated（仍可用但会告警），
+  # 改用新写法 type + enable = true。
+  i18n.inputMethod = {
+    enable = true;
+    type = "fcitx5";
+  };
 
   # GTK 主题要靠 dconf 才被应用读到；Stylix 会写 GTK 主题
   programs.dconf.enable = true;

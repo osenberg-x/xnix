@@ -18,7 +18,8 @@ in
         hyprlock.enable = true;
         foot.enable = true;
         gtk.enable = true;
-        fcitx5.enable = true;
+        # fcitx5：stylix release-26.05 里没有 stylix.targets.fcitx5 这个选项（阶段实测报错），
+        # 输入法主题不在 P0 范围内，先不启用。
       };
       # polarity / opacity 等顶层选项名不在本文档写死（§8 项 3）；默认值不影响跑通
     };
