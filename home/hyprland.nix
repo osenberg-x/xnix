@@ -23,6 +23,20 @@ in
     services.mako.enable = p.desktop.notifications == "mako";
     services.hyprpaper.enable = lib.mkDefault true;   # Stylix 也会开它；mkDefault 让 profile 可推翻
 
+    # Stylix 的 Home Manager 侧 target：这些选项在 NixOS 层并不存在。
+    stylix = lib.mkIf p.theming.enable {
+      targets = {
+        hyprland.enable = true;
+        waybar.enable = true;
+        foot.enable = true;
+        fuzzel.enable = p.desktop.launcher == "fuzzel";
+        mako.enable = p.desktop.notifications == "mako";
+        hyprpaper.enable = true;
+        hyprlock.enable = true;
+        gtk.enable = true;
+      };
+    };
+
     # 常驻进程优先 systemd（有 Restart / 退出清理 / 可观测性），而不是 exec-once。
     systemd.user.services.cliphist-store-text = {
       Unit.Description = "cliphist: watch CLIPBOARD (text)";
