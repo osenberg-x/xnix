@@ -49,13 +49,11 @@
             ./hosts/station.nix
             {
               _module.args.ferrinixProfile = lib.recursiveUpdate baseProfile override;
-              _module.args.nixpkgsPaths = { inherit nixpkgs; };
             }
             home-manager.nixosModules.home-manager
             stylix.nixosModules.stylix
             ({ ... }: {
               home-manager = lib.mkIf withHome {
-                useGlobalConfig = false;
                 backupFileExtension = "hm-bak";
                 users.${userName} = {
                   imports = [ ./home/hyprland.nix ];
@@ -78,12 +76,12 @@
         };
       };
 
+      # installer 的 imports 里要用 nixpkgs 的 store 路径，必须走 specialArgs：
+      # _module.args 要等 config 求值，在 imports 阶段会无限递归。
       nixosConfigurations.installer = lib.nixosSystem {
         inherit system;
-        modules = [
-          ./iso/installer.nix
-          { _module.args.nixpkgsPaths = { inherit nixpkgs; }; }
-        ];
+        specialArgs = { nixpkgsPaths = { inherit nixpkgs; }; };
+        modules = [ ./iso/installer.nix ];
       };
 
       packages.${system} = {
