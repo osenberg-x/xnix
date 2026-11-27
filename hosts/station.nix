@@ -46,6 +46,14 @@
   # GTK 主题要靠 dconf 才被应用读到；Stylix 会写 GTK 主题
   programs.dconf.enable = true;
 
+  # home-manager 的 dconf 激活步骤在 systemd 服务环境里执行 `dconf load`，
+  # 该环境没有登录 shell 的 XDG_DATA_DIRS，dbus 找不到
+  # /run/current-system/sw/share/dbus-1/services/ca.desrt.dconf.service，
+  # 报 "GDBus.Error ... The name is not activatable"，整个 HM 激活因此失败。
+  # 实测补上这一条后 HM 激活通过。
+  systemd.services.home-manager-nixos.environment.XDG_DATA_DIRS =
+    "/run/current-system/sw/share";
+
   users.users.nixos = {
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" "video" "render" ];
