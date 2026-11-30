@@ -128,5 +128,81 @@ VMware 虚机、BIOS 固件、已有一个 `nixos` 账号。下面每条都是**
   `/run/current-system` 指向新系统，`systemctl --failed` 为空。
 - `home-manager-nixos.service` = active，`~/.config/hypr/hyprland.conf` 存在。
 - `Hyprland --verify-config` = `config ok`。
-- 未验证：真实图形会话（VM 缺 3D，见 §9）；`nix build .#iso` 未在本机构建。
+- 当时未验证：真实图形会话（VM 缺 3D，见 §9）——2026-11-30 开 3D 后已补验，
+  见 §13；`nix build .#iso` 仍未在本机构建。
+
+## 13. 图形会话 bring-up（2026-11-30，开 3D 之后）
+
+3D 打开后真实会话能跑，但 WM 之外的组件逐个踩坑，全部已修。
+
+### 13.1 会话必须由 logind 的 active session 拉起
+
+- 直接 `systemd-run --uid=nixos --property=StandardInput=tty ...` 跑 `Hyprland`
+  会崩在 `CBackend::create() failed!`；crash report 里是 libseat 的
+  `Session is not active, waiting for 5s` → `DRM Backend failed`。
+- 解决：同一条 systemd-run 再加 `--property=PAMName=login`，并 `sudo chvt 3`
+  把 VT 切到该会话（`chvt` 必须 root，否则报 "Couldn't get a file descriptor
+  referring to the console"）。日常在控制台登录后直接 `start-hyprland` 即可，
+  它自己走 PAM。
+
+### 13.2 monitor 的 scale 被自动判成 2.0
+
+- vmwgfx 报 physical size 0x0，Hyprland 自动把 scale 判成 2.0，1280x800 只剩
+  640x400 逻辑空间。已在 HM settings 里显式写
+  `monitor = [ ", preferred, auto, 1" ];`（`lib.recursiveUpdate` 合进 preset）。
+- `hyprctl reload` 不会重算 scale；重开会话，或
+  `hyprctl keyword monitor 'Virtual-1,1280x800@60,0x0,1'`。
+
+### 13.3 waybar：HM 26.05 既不给配置也不给服务
+
+- `programs.waybar.settings` 默认 `[]`、`systemd.enable` 默认 false，装完只有
+  一个 `style.css`，没有 config 也没有 waybar.service。
+- 已在 `home/hyprland.nix` 显式给 `settings`（hyprland/workspaces、
+  hyprland/window、clock、pulseaudio、network、cpu、memory、tray）并
+  `systemd.enable = true`。
+
+### 13.4 mako：HM 模块只写配置，不建服务
+
+- HM 26.05 的 `services.mako` 只写 `~/.config/mako/config` 和 dbus 包，不生成
+  systemd user unit；不自己拉就永远不启动。
+- 已加 `systemd.user.services.mako`（WantedBy `hyprland-session.target`）。
+
+### 13.5 hypridle：被 hyprlock 隐式拉起，但没配置就崩
+
+- `programs.hyprlock.enable` 会 `services.hypridle.enable = true`
+  （`nixos/modules/programs/wayland/hyprlock.nix:23`）；hypridle 0.1.7 找不到配置
+  直接 `std::runtime_error: Could not find config in HOME, XDG_CONFIG_HOME,
+  XDG_CONFIG_DIRS or /etc/hypr.` 崩掉。
+- 已用 HM 的 `xdg.configFile."hypr/hypridle.conf"` 给一份最小配置
+  （300 s 锁屏、330 s 关屏）。
+
+### 13.6 hyprpaper 在本 VM 不可用 → swaybg
+
+- hyprpaper 0.8.4 日志：`GBM: Using modifier-less allocation` →
+  `wl_display#1: error 1: invalid arguments for wl_surface#16.attach` →
+  `ASSERTION FAILED! ... Backend.cpp`。vmwgfx 不给显式 DRM modifier，
+  Hyprland 0.55.4 拒绝这种 dmabuf attach。
+- 已加 profile 字段 `desktop.wallpaper = "swaybg"`；`home/hyprland.nix` 在该分支
+  起 `swaybg -m fill -i <wallpaper>`，并把 `services.hyprpaper.enable` 与
+  `stylix.targets.hyprpaper.enable` 都 `lib.mkForce useHyprpaper`——stylix 的
+  `modules/hyprland/hm.nix` 会硬设 true，不 mkForce 直接报 conflicting definition。
+
+### 13.7 hyprlock 在本栈不可用 → swaylock
+
+- hyprlock 0.9.5：`eglQueryDmaBufModifiersEXT failed` →
+  `invalid arguments for zwlr_screencopy_frame_v1#7.copy` →
+  `ASSERTION FAILED! ... hyprlock.cpp:412`；只留 `background { color }` 也崩，
+  它对 screencopy 是无条件的。
+- 改用 swaylock（ext-session-lock-v1）：`security.pam.services.swaylock = {};`，
+  HM 里 `ferrinix-lock` wrapper 跑 `swaylock -f -i <wallpaper> --scaling fill`；
+  hypridle 与 `SUPER CONTROL, L` 都指向它。
+
+### 13.8 实测状态（2026-11-30）
+
+- `systemctl --failed` 空；`hyprland-session.target`、waybar、mako、swaybg、
+  hypridle 全 active。
+- 实测可用：Hyprland 0.55.4 会话、waybar（workspace/窗口标题/时钟/音量/网络/
+  CPU/内存）、foot、fuzzel、mako 通知、swaybg 壁纸、swaylock 锁屏。
+- 未验证：HiDPI 多屏、休眠唤醒、真机 GPU、fcitx5 实际输入（只在 fuzzel 列表里
+  看到 entry；P0 没自动启动 fcitx5）。
 

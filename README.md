@@ -3,15 +3,14 @@
 NixOS 26.05 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1.7）实现，
 并针对这台 VMware 虚机的真实事实做了适配（差异见 [NOTES.md](NOTES.md)）。
 
-## 当前状态（本机，2026-11-27）
+## 当前状态（本机，2026-11-30）
 
-- 已 `nixos-rebuild switch --flake .#station` 并重启验证：系统即本仓库配置
-  （NixOS 26.05 + Hyprland 0.55.4），hostname `station`，
+- 系统即本仓库配置：NixOS 26.05 + Hyprland 0.55.4，hostname `station`，
   `home-manager-nixos.service` active，`systemctl --failed` 为空。
-- `Hyprland --verify-config` 输出 `config ok`。
-- **图形会话尚未跑起来**：这台 VMware 虚机没开 3D 加速，Hyprland 初始化 EGL
-  失败（`DRI2: failed to create screen`，详见 NOTES §9）。在 VM 设置里勾上
-  “Accelerate 3D graphics” 并开机后，在控制台跑 `start-hyprland` 即可。
+- **图形桌面已跑通**：开 3D 后 `start-hyprland` 进 Hyprland；waybar、mako、
+  fuzzel、foot、swaybg 壁纸、swaylock 锁屏均实测可用，坑与结论见 NOTES §13。
+- 与方案不同的两处替代：hyprpaper → swaybg（vmwgfx 的 dmabuf modifier 问题）、
+  hyprlock → swaylock（screencopy 在本栈崩）。
 - 维护入口：`ssh nixos@192.168.98.184`（密码 `nixos`，sudo 同密码）。
 
 
@@ -60,6 +59,23 @@ home-manager generations
 # 进桌面（无显示管理器，P0 用 start-hyprland）
 start-hyprland
 ```
+
+## 桌面怎么用
+
+控制台登录 `nixos` 后跑 `start-hyprland` 即可（P0 不装显示管理器）。
+
+| 按键 | 动作 |
+| --- | --- |
+| `SUPER + Return` | foot 终端 |
+| `SUPER + D` | fuzzel 启动器 |
+| `SUPER + Q` | 关窗口 |
+| `SUPER + 1/2/3` | 切 workspace |
+| `SUPER + 方向键` | 焦点移动 |
+| `SUPER + 左键拖动` | 移动窗口 |
+| `SUPER + 右键拖动` | 缩放窗口 |
+| `SUPER + CTRL + L` | 锁屏（swaylock） |
+
+wallpaper 由 swaybg 提供，通知走 mako，顶栏是 waybar。
 
 ## 复刻到另一台机器
 
