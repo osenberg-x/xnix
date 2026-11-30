@@ -40,11 +40,12 @@ in
     # VT/DRM，再把 fd 发给 seat 组里的 greeter。
     users.users.greeter = {
       uid = 993;
+      home = "/var/lib/greeter";
       extraGroups = [ "video" "render" "seat" ];
     };
     services.seatd.enable = true;
     systemd.services.greetd = {
-      serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/install -d -m 0700 -o greeter -g greeter /run/user/993";
+      serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/install -d -m 0700 -o greeter -g greeter /run/user/993 /var/lib/greeter";
       # seatd 就绪后再起 greeter，避免第一个 greeter 撞上 socket 还没建好
       after = [ "seatd.service" ];
       wants = [ "seatd.service" ];
@@ -69,11 +70,18 @@ in
     };
 
     # 覆盖 programs.regreet 生成的 default_session.command，只为在 cage 前面
-    # 补一句 export（原因见上面注释）。
+    # 补几句 export（原因见上面注释）。
+    #
+    # GSK_RENDERER=cairo / GDK_DEBUG=no-gl：vmwgfx 的 GEM handle 不能 close
+    # （cage 日志 drmCloseBufferHandle / wlr_linux_dmabuf_v1 close handle 报
+    # Invalid argument），GTK4 默认的 GL 渲染走 dmabuf 就会被合成器断开
+    # （regreet 报 "Error 71 (协议错误)"）。强制软件渲染走 wl_shm 绕开这条路。
+    # HOME 给一个可写目录，否则 GTK 连 shader cache / dconf 都写不了。
     services.greetd.settings.default_session = lib.mkIf useRegreet {
       user = "greeter";
       command = lib.mkForce (
-        "sh -c 'export XDG_RUNTIME_DIR=/run/user/993; exec "
+        "sh -c 'export XDG_RUNTIME_DIR=/run/user/993 HOME=/var/lib/greeter "
+        + "GSK_RENDERER=cairo GDK_DEBUG=no-gl; exec "
         + "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -d -- "
         + "${config.programs.regreet.package}/bin/regreet'"
       );
