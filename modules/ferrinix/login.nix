@@ -96,7 +96,8 @@ in
         "sh -c 'export XDG_RUNTIME_DIR=/run/user/993 HOME=/var/lib/greeter "
         + "GSK_RENDERER=cairo GDK_DEBUG=no-gl "
         + "XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 "
-        + "XCURSOR_PATH=${pkgs.adwaita-icon-theme}/share/icons:/run/current-system/sw/share/icons; exec "
+        + "XCURSOR_PATH=${pkgs.adwaita-icon-theme}/share/icons:/run/current-system/sw/share/icons "
+        + "WLR_NO_HARDWARE_CURSORS=1; exec "
         + "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -d -- "
         + "${config.programs.regreet.package}/bin/regreet'"
       );
