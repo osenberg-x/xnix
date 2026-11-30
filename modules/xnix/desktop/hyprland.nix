@@ -1,6 +1,6 @@
-{ lib, pkgs, ferrinixProfile, config, ... }:
+{ lib, pkgs, xnixProfile, config, ... }:
 let
-  on = ferrinixProfile.desktop.compositor == "hyprland" && config.ferrinix.enable;
+  on = xnixProfile.desktop.compositor == "hyprland" && config.xnix.enable;
 in
 {
   config = lib.mkIf on {
@@ -34,7 +34,7 @@ in
       hyprpicker hyprshot wayshot satty wf-recorder
       cliphist wl-clipboard xdg-user-dirs swaylock
     ]
-    ++ lib.optionals config.ferrinix.desktop.live [ waybar fuzzel mako hyprpaper foot ]
-    ++ map (n: pkgs.${n} or (builtins.throw "ferrinix: 包名不存在: ${n}")) ferrinixProfile.apps;
+    ++ lib.optionals config.xnix.desktop.live [ waybar fuzzel mako hyprpaper foot ]
+    ++ map (n: pkgs.${n} or (builtins.throw "xnix: 包名不存在: ${n}")) xnixProfile.apps;
   };
 }

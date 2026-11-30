@@ -1,5 +1,5 @@
 {
-  description = "Ferrinix - declarative NixOS config set";
+  description = "Xnix - declarative NixOS config set";
 
   inputs = {
     # 国内源：nixpkgs 走 NJU 的 NixOS channel tarball（含 flake.nix，境内直连）
@@ -41,14 +41,14 @@
 
       # profile 同时注入 NixOS 层与 HM 层的 _module.args。
       # 两层的模块系统各自独立，NixOS 的 _module.args 不会传给 HM。
-      mkFerrinix =
+      mkXnix =
         { override ? { }, withHome ? true }:
         lib.nixosSystem {
           inherit system;
           modules = [
             ./hosts/station.nix
             {
-              _module.args.ferrinixProfile = lib.recursiveUpdate baseProfile override;
+              _module.args.xnixProfile = lib.recursiveUpdate baseProfile override;
             }
             home-manager.nixosModules.home-manager
             stylix.nixosModules.stylix
@@ -57,7 +57,7 @@
                 backupFileExtension = "hm-bak";
                 users.${userName} = {
                   imports = [ ./home/hyprland.nix ];
-                  _module.args.ferrinixProfile = lib.recursiveUpdate baseProfile override;
+                  _module.args.xnixProfile = lib.recursiveUpdate baseProfile override;
                 };
               };
             })
@@ -67,10 +67,10 @@
     {
       nixosConfigurations = {
         # 主力机
-        station = mkFerrinix { };
+        station = mkXnix { };
 
         # "全关"对照机：证明一键退回纯净 NixOS（CI 断言用）
-        off = mkFerrinix {
+        off = mkXnix {
           override = { desktop.compositor = "none"; theming.enable = false; };
           withHome = false;
         };

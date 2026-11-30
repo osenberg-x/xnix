@@ -1,13 +1,13 @@
-{ lib, config, pkgs, ferrinixProfile, ... }:
+{ lib, config, pkgs, xnixProfile, ... }:
 let
-  p = ferrinixProfile;
+  p = xnixProfile;
   on = p.desktop.compositor == "hyprland";
   preset = import ./keybinds/${p.desktop.keymap}.nix { inherit lib pkgs; };
   useHyprpaper = p.desktop.wallpaper == "hyprpaper";
   makoOn = p.desktop.notifications == "mako";
   # hyprlock 0.9.5 在 Hyprland 0.55.4 + vmwgfx 上 screencopy 被拒会直接 abort，
   # 锁屏改用 swaylock（ext-session-lock-v1）；键位与 hypridle 都指向这个 wrapper。
-  lock = pkgs.writeShellScriptBin "ferrinix-lock" ''
+  lock = pkgs.writeShellScriptBin "xnix-lock" ''
     exec ${pkgs.swaylock}/bin/swaylock -f -i ${p.theming.wallpaper} --scaling fill
   '';
 in
@@ -85,7 +85,7 @@ in
     services.mako.enable = makoOn;
 
     # hyprlock 0.9.5 在本栈上 screencopy 被拒（crash report 见 NOTES §12），
-    # 所以这里不再配置 hyprlock，改用上面的 ferrinix-lock（swaylock）。
+    # 所以这里不再配置 hyprlock，改用上面的 xnix-lock（swaylock）。
 
     # 壁纸 daemon 可替换：hyprpaper 在没显式 DRM modifier 的机器（本 VM）上传
     # dmabuf 会被 Hyprland 拒掉（wl_surface#N: invalid arguments for .attach），
@@ -94,17 +94,17 @@ in
     services.hyprpaper.enable = lib.mkForce useHyprpaper;
 
     # hypridle 0.1.7 找不到配置会直接 std::runtime_error 崩掉，这里补一份最小配置；
-    # 锁定命令走 ferrinix-lock（swaylock），不用 hyprlock（见上）。
+    # 锁定命令走 xnix-lock（swaylock），不用 hyprlock（见上）。
     xdg.configFile."hypr/hypridle.conf".text = ''
       general {
-          lock_cmd = pidof swaylock || ${lock}/bin/ferrinix-lock
+          lock_cmd = pidof swaylock || ${lock}/bin/xnix-lock
           before_sleep_cmd = loginctl lock-session
           after_sleep_cmd = hyprctl dispatch dpms on
       }
 
       listener {
           timeout = 300
-          on-timeout = ${lock}/bin/ferrinix-lock
+          on-timeout = ${lock}/bin/xnix-lock
       }
 
       listener {

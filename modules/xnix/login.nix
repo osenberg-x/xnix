@@ -1,6 +1,6 @@
-{ config, lib, pkgs, ferrinixProfile, ... }:
+{ config, lib, pkgs, xnixProfile, ... }:
 let
-  p = ferrinixProfile;
+  p = xnixProfile;
   loginOn = p.desktop.loginManager != "none";
   useRegreet = p.desktop.loginManager == "regreet";
 
@@ -63,7 +63,7 @@ in
       # 所以这里必须 mkForce。
       enable = lib.mkForce true;
       settings = {
-        appearance.greeting_msg = "Ferrinix";
+        appearance.greeting_msg = "Xnix";
         widget.clock = {
           format = "%A, %e %B  %H:%M";
           label_width = 220;

@@ -1,19 +1,19 @@
-{ lib, config, pkgs, ferrinixProfile, ... }:
+{ lib, config, pkgs, xnixProfile, ... }:
 {
   imports = [
-    ../modules/ferrinix/options.nix
-    ../modules/ferrinix/desktop/hyprland.nix
-    ../modules/ferrinix/theming.nix
-    ../modules/ferrinix/login.nix
-    ../modules/ferrinix/autodetect.nix
+    ../modules/xnix/options.nix
+    ../modules/xnix/desktop/hyprland.nix
+    ../modules/xnix/theming.nix
+    ../modules/xnix/login.nix
+    ../modules/xnix/autodetect.nix
     ./hardware-station.nix
   ];
 
-  networking.hostName = ferrinixProfile.hostname;
+  networking.hostName = xnixProfile.hostname;
   networking.networkmanager.enable = true;
   systemd.services.NetworkManager-wait-online.enable = false;
-  time.timeZone = ferrinixProfile.timezone;
-  i18n.defaultLocale = ferrinixProfile.locale;
+  time.timeZone = xnixProfile.timezone;
+  i18n.defaultLocale = xnixProfile.locale;
 
   # 这台机器是 BIOS 固件（非 EFI），所以用 GRUB 而不是 systemd-boot。
   # 方案 §2.3 的两行 systemd-boot 已按 §8 第 15 条改成下面两行。
@@ -63,7 +63,7 @@
 
   environment.systemPackages = with pkgs; [
     git curl neovim fastfetch tmux htop rsync unzip file wget vim
-    (pkgs.writeShellScriptBin "ferrinix-check" ''
+    (pkgs.writeShellScriptBin "xnix-check" ''
       set -e
       hyprctl version | head -3
       hyprctl getoption general:gaps_out
@@ -103,10 +103,10 @@
   nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };
   nixpkgs.config.allowUnfree = true;
 
-  # Ferrinix 身份（方案 §13 第 1 件）：改用原生选项生成 os-release，
+  # Xnix 身份（方案 §13 第 1 件）：改用原生选项生成 os-release，
   # 避免 environment.etc."os-release" 与 NixOS 自己的 source 定义打架。
-  system.nixos.distroName = "Ferrinix";
-  system.nixos.distroId = "ferrinix";
+  system.nixos.distroName = "Xnix";
+  system.nixos.distroId = "xnix";
 
   system.stateVersion = "26.05";
 }

@@ -47,7 +47,7 @@ VMware 虚机、BIOS 固件、已有一个 `nixos` 账号。下面每条都是**
 - NixOS 自己用 `environment.etc."os-release".source` 定义同名文件，硬覆盖会
   和上游定义打架。26.05 有 `system.nixos.distroName` / `system.nixos.distroId`
   （`nixos/modules/misc/version.nix:122-135`，已核），生成 os-release 时直接用。
-- 已设 `distroName = "Ferrinix"`、`distroId = "ferrinix"`。副作用只有
+- 已设 `distroName = "Xnix"`、`distroId = "xnix"`。副作用只有
   os-release 里的 HOME_URL/VENDOR_URL 等字段（`isNixos` 只在这几行用）。
 
 ## 7. `installation-cd-minimal.nix` 的路径
@@ -123,7 +123,7 @@ VMware 虚机、BIOS 固件、已有一个 `nixos` 账号。下面每条都是**
 ## 12. 本机验证记录（2026-11-27）
 
 - `nix eval`：station / off / installer 三个配置都能求值；
-  station 上 hyprland 0.55.4、distroName=Ferrinix、inputMethod=fcitx5。
+  station 上 hyprland 0.55.4、distroName=Xnix、inputMethod=fcitx5。
 - `nixos-rebuild switch --flake .#station` 成功两次；重启后
   `/run/current-system` 指向新系统，`systemctl --failed` 为空。
 - `home-manager-nixos.service` = active，`~/.config/hypr/hyprland.conf` 存在。
@@ -194,7 +194,7 @@ VMware 虚机、BIOS 固件、已有一个 `nixos` 账号。下面每条都是**
   `ASSERTION FAILED! ... hyprlock.cpp:412`；只留 `background { color }` 也崩，
   它对 screencopy 是无条件的。
 - 改用 swaylock（ext-session-lock-v1）：`security.pam.services.swaylock = {};`，
-  HM 里 `ferrinix-lock` wrapper 跑 `swaylock -f -i <wallpaper> --scaling fill`；
+  HM 里 `xnix-lock` wrapper 跑 `swaylock -f -i <wallpaper> --scaling fill`；
   hypridle 与 `SUPER CONTROL, L` 都指向它。
 
 ### 13.8 实测状态（2026-11-30）
@@ -257,7 +257,7 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
 
 ### 14.5 验证记录（2026-11-30）
 
-- 截图：`.ferrinix-stage/login5.png`（登录界面，Session=Hyprland）、`login6.png`
+- 截图：`.xnix-stage/login5.png`（登录界面，Session=Hyprland）、`login6.png`
   （密码框）、`desk_login.png`（登录后的 Hyprland 桌面 + waybar）。
 - 注入工具：`wtype`（`zwp_virtual_keyboard_v1`，`nix build nixpkgs#wtype`）敲键盘、
   `wlrctl`（`zwlr_virtual_pointer_v1`，`nix build nixpkgs#wlrctl`）点鼠标、
@@ -278,7 +278,7 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
   `locolor`，没有 `default` → 光标图片加载失败，指针干脆不画（不是透明，是没画）。
   另：`stylix.cursor` 为 null、`home-manager.users.nixos.home.pointerCursor`
   不是 attrset，stylix 和 HM 都没给光标主题。
-- 做法（`modules/ferrinix/login.nix`）：
+- 做法（`modules/xnix/login.nix`）：
   - `environment.systemPackages = [ pkgs.adwaita-icon-theme ];`
   - greeter 命令里 export `XCURSOR_THEME=Adwaita XCURSOR_SIZE=24`
     `XCURSOR_PATH=${pkgs.adwaita-icon-theme}/share/icons:/run/current-system/sw/share/icons`；

@@ -23,6 +23,6 @@
     scheme = "gruvbox-dark-hard";             # pkgs.base16-schemes 里的主题名
   };
 
-  # 声明式装包入口：`ferrinix install <pkg>` 就是往这里加一行
+  # 声明式装包入口：`xnix install <pkg>` 就是往这里加一行
   apps = [ "firefox" "git" "curl" "helix" ];
 }

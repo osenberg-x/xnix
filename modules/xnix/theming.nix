@@ -1,8 +1,8 @@
-{ lib, config, pkgs, ferrinixProfile, ... }:
-let p = ferrinixProfile;
+{ lib, config, pkgs, xnixProfile, ... }:
+let p = xnixProfile;
 in
 {
-  config = lib.mkIf (p.theming.enable && config.ferrinix.enable) {
+  config = lib.mkIf (p.theming.enable && config.xnix.enable) {
     stylix = {
       # stylix.enable 默认是 false；方案 §2.6 没写这一行，补上才真的生效。
       enable = true;
