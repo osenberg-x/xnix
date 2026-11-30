@@ -47,7 +47,9 @@ COLS = [
         [
             ("SUPER + Return", "打开 foot 终端"),
             ("SUPER + D", "fuzzel 启动器"),
-            ("SUPER + Q  /  SUPER + 1..3", "关窗口 / 切 workspace"),
+            ("SUPER + Q", "关闭当前窗口"),
+            ("SUPER + 1…9 / 0", "切 workspace 1…10（SHIFT 移窗）"),
+            ("SUPER + 滚轮", "上一个 / 下一个 workspace"),
             ("SUPER + CTRL + L", "锁屏（swaylock）"),
             ("hyprctl reload", "改完 hypr 配置后重载"),
             ("hyprctl monitors", "查分辨率与缩放"),

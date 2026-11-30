@@ -95,7 +95,9 @@ start-hyprland
 | `SUPER + Return` | foot 终端 |
 | `SUPER + D` | fuzzel 启动器 |
 | `SUPER + Q` | 关窗口 |
-| `SUPER + 1/2/3` | 切 workspace |
+| `SUPER + 1…9 / 0` | 切到 workspace 1…10（Hyprland 工作区动态，没有数量上限） |
+| `SUPER + SHIFT + 1…9 / 0` | 把当前窗口移到 workspace 1…10 |
+| `SUPER + 滚轮` | 上一个 / 下一个 workspace |
 | `SUPER + 方向键` | 焦点移动 |
 | `SUPER + 左键拖动` | 移动窗口 |
 | `SUPER + 右键拖动` | 缩放窗口 |

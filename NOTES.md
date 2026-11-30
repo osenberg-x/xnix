@@ -325,3 +325,18 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
   让 ReGreet 重新读）。
 - 1280x800 下登录卡会盖住中栏，左右两栏可见；宽屏（2358x1278）三栏全见。
   纯视觉遮挡，不影响功能。
+
+
+## 18. 工作区不是只有 3 个（2026-11-30）
+
+- 现象：按 SUPER+4 没反应，看起来像“最多只能建 3 个桌面”。
+- 原因：Hyprland 的工作区是**动态的、没有数量上限**（hyprctl dispatch workspace 42
+  也能建）。方案 §2.8 的键位只写了 1..3，所以 4 及以后没绑定，不是上限。
+- 现状：home/keybinds/hyprland-default.nix 绑了 SUPER+1..9、SUPER+0（=10），
+  以及 SUPER+SHIFT+1..9/0 移窗、SUPER+滚轮 相对切换（workspace, e+1 /
+  workspace, e-1）。
+- waybar 用 persistent-workspaces = { "*" = 9; } 固定显示 1..9，按 SUPER+4 能
+  直接看到 4 出现并高亮。
+- 自检：hyprctl binds | grep -c 'dispatcher: workspace' 应为 10；
+  hyprctl dispatch workspace 4 后 hyprctl activeworkspace 报 workspace ID 4。
+- 工作区是虚拟桌面，切过去是空的，需要自己开窗口（SUPER+Return）。
