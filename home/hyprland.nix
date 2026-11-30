@@ -46,6 +46,10 @@ in
           "hyprland/workspaces" = {
             format = "{name}";
             on-click = "activate";
+            # 工作区是动态的；固定显示 1..9，按 SUPER+4 时能直接看到 4 出现。
+            "persistent-workspaces" = {
+              "*" = 9;
+            };
           };
           "hyprland/window" = {
             max-length = 40;
