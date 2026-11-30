@@ -28,18 +28,17 @@ in
     # 让 greeter 的会话菜单列出 Hyprland（hyprland.desktop 的 Exec 是 start-hyprland）
     services.displayManager.sessionPackages = [ config.programs.hyprland.package ];
 
-    # greetd 的 greeter 会话是 class=greeter，pam_systemd 不给它导出
-    # XDG_RUNTIME_DIR；而 cage 没有这个变量会立刻退出（实测日志：
-    # "XDG_RUNTIME_DIR is not set in the environment"），随后 greetd 反复
-    # 报 "greeter exited without creating a session" 直到 start-limit-hit。
-    # 固定 greeter 的 uid、在启动前建好 /run/user/993，并把变量传给它
-    # fork 出来的 greeter（子进程继承服务环境）。
+    # greetd 的 greeter 会话是 class=greeter，pam_systemd（和 greetd 自己）
+    # 都不会给 greeter 留 XDG_RUNTIME_DIR；而 cage 没有这个变量会立刻退出
+    # （实测日志："XDG_RUNTIME_DIR is not set in the environment"），随后
+    # greetd 反复报 "greeter exited without creating a session" 直到
+    # start-limit-hit。服务级 environment 也会被 PAM 清掉，所以在 greeter
+    # 命令里显式 export 一次。
     users.users.greeter = {
       uid = 993;
       extraGroups = [ "video" "render" ];
     };
     systemd.services.greetd = {
-      environment.XDG_RUNTIME_DIR = "/run/user/993";
       serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/install -d -m 0700 -o greeter -g greeter /run/user/993";
     };
 
@@ -59,6 +58,17 @@ in
           poweroff = [ "systemctl" "poweroff" ];
         };
       };
+    };
+
+    # 覆盖 programs.regreet 生成的 default_session.command，只为在 cage 前面
+    # 补一句 export（原因见上面注释）。
+    services.greetd.settings.default_session = lib.mkIf useRegreet {
+      user = "greeter";
+      command = lib.mkForce (
+        "sh -c 'export XDG_RUNTIME_DIR=/run/user/993; exec "
+        + "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -d -- "
+        + "${config.programs.regreet.package}/bin/regreet'"
+      );
     };
 
     stylix.targets.regreet = lib.mkIf (useRegreet && p.theming.enable) {
