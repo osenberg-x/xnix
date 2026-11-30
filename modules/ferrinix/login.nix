@@ -34,12 +34,20 @@ in
     # greetd 反复报 "greeter exited without creating a session" 直到
     # start-limit-hit。服务级 environment 也会被 PAM 清掉，所以在 greeter
     # 命令里显式 export 一次。
+    #
+    # 另外 greeter 会话拿不到 seat（libseat 的 logind 后端直接失败，builtin
+    # 后端又因为不是 root 打不开 tty0），所以改走 seatd：seatd 以 root 打开
+    # VT/DRM，再把 fd 发给 seat 组里的 greeter。
     users.users.greeter = {
       uid = 993;
-      extraGroups = [ "video" "render" ];
+      extraGroups = [ "video" "render" "seat" ];
     };
+    services.seatd.enable = true;
     systemd.services.greetd = {
       serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/install -d -m 0700 -o greeter -g greeter /run/user/993";
+      # seatd 就绪后再起 greeter，避免第一个 greeter 撞上 socket 还没建好
+      after = [ "seatd.service" ];
+      wants = [ "seatd.service" ];
     };
 
     programs.regreet = lib.mkIf useRegreet {
