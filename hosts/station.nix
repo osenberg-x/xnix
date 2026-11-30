@@ -4,6 +4,7 @@
     ../modules/ferrinix/options.nix
     ../modules/ferrinix/desktop/hyprland.nix
     ../modules/ferrinix/theming.nix
+    ../modules/ferrinix/login.nix
     ../modules/ferrinix/autodetect.nix
     ./hardware-station.nix
   ];
