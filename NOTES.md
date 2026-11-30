@@ -288,3 +288,25 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
   不带 `-c` 的截图永远看不到指针，不能拿它判断“鼠标没画出来”。另外 `wlrctl
   pointer move` 是**相对**位移，不是绝对坐标，测试时容易把指针推出屏幕外。
 
+## 16. 改名：Ferrinix → Xnix（2026-11-30）
+
+- 用户选定 **Xnix**（读 "X-nix"）：4 个字母、X = 任意 + nix 血统。已知同名/同义：
+  `xnix` 在旧词典里是 `*nix` 的通名（Unix/Linux 统称），GitHub/Gitee 各有一个同名
+  hobby kernel。对外统一写 **Xnix Linux**，搜索/发布带限定词。
+- 系统标识不用 `environment.etc."os-release".text`（会与 NixOS 自己的定义打架），
+  改走原生选项 `system.nixos.distroName = "Xnix"` + `distroId = "xnix"`，得到
+  `NAME="Xnix"`、`ID=xnix`、`PRETTY_NAME="Xnix 26.05 (Yarara)"`。
+- 机械替换（一次性，`git mv` + sed）：仓库 `~/ferrinix` → `~/xnix`；
+  `modules/ferrinix` → `modules/xnix`；`iso/ferrinix-install.sh` → `iso/xnix-install.sh`；
+  `ferrinix.*` 选项命名空间 → `xnix.*`；`_module.args.ferrinixProfile` → `xnixProfile`；
+  `ferrinix-check` / `ferrinix-lock` / `ferrinix-install` → `xnix-*`；ISO
+  `volumeID = "XNIX"`、`edition = "xnix"`；README/NOTES 全文。
+- 壁纸重新生成（`assets/wallpaper.jpg`，字标 Xnix + "26.05 · Hyprland · P0"）；
+  swaybg 与 ReGreet 背景都引用同一个 Nix path，rebuild 后自动跟随。注意 1280x800
+  下登录卡正好盖住壁纸字标，宽屏（如 2358x1278）才看得见两侧——纯视觉，不影响功能。
+- 验证：`nixos-rebuild switch` → `/nix/store/867209847hs14jn7d7xyfcrprdig917m-nixos-system-station-26.05.19800101.dirty`；
+  `grep -E '^(NAME|ID|PRETTY_NAME)' /etc/os-release` 为 Xnix / xnix / Xnix 26.05 (Yarara)；
+  重启后 greetd → ReGreet → 输密码 → Hyprland（fastfetch 显示 `OS: Xnix 26.05 (Yarara)`）
+  → `SUPER+CTRL+L` 锁屏；`xnix-check` 在 PATH、`xnix-lock` 在 HM profile。
+
+
