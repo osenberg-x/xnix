@@ -14,7 +14,11 @@ in
       enable = true;
       package = null;                      # 系统层已装；HM 用 mkIf (package != null) 守卫，安全
       configType = p.desktop.configType;   # 显式 pin，见 §2.2
-      settings = preset;                   # 一个 col.* 都不写，颜色全归 Stylix
+      settings = lib.recursiveUpdate preset {
+        # 本 VM 的 vmwgfx 报 physical size 0x0，Hyprland 自动推断成 scale 2.0
+        # （1280x800 逻辑只剩 640x400）；显式钉 1.0。
+        monitor = [ ", preferred, auto, 1" ];
+      };                                   # 一个 col.* 都不写，颜色全归 Stylix
       systemd.enable = true;               # hyprland-session.target + dbus-activation-env
       # 不设 plugins：上游模块自己会 plugins = lib.optional wf-shell...，用户层再传会重复
     };
