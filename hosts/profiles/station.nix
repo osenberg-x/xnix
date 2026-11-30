@@ -1,8 +1,6 @@
 {
   # 这不是 NixOS option，是普通 attrset：fnix 写回时没有类型/优先级陷阱
-  hostname = "station";
-  timezone = "Asia/Shanghai";
-  locale = "zh_CN.UTF-8";
+  # 机器事实（hostname/timezone/locale）已移到 xnix.machine 与 base.nix（§14.4）
 
   desktop = {
     compositor = "hyprland";        # "hyprland" | "wayfire" | "sway" | "none"

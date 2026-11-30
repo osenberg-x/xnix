@@ -9,8 +9,17 @@ while [[ $# -gt 0 ]]; do case "$1" in
   *) echo "unknown arg: $1" >&2; exit 2;; esac; done
 [[ -n $root && -d $root ]] || { echo "必须给 --root，且已挂载好（含 /mnt/boot 若 EFI）"; exit 1; }
 
-src=$(readlink -f "$(dirname "$0")/../../")            # live 里的仓库位置
-cp -r "$src" "$root/etc/nixos/xnix"
+# live ISO 里仓库固定在 /etc/xnix/repo；从脚本自身位置回推只在本地手工跑时成立
+# （经 PATH 调用时 $0 是 /nix/store/...，../../ 会解析成 /nix，见 R1-27/R1-62）。
+src=""
+for cand in /etc/xnix/repo "$(readlink -f "$(dirname "$0")/../../" 2>/dev/null || true)"; do
+  if [[ -n $cand && -f "$cand/flake.nix" ]]; then src=$cand; break; fi
+done
+[[ -n $src ]] || { echo "找不到仓库：既没有 /etc/xnix/repo，也无法从脚本位置回推" >&2; exit 1; }
+if [[ -e "$root/etc/nixos/xnix" ]]; then
+  echo "目标已存在：$root/etc/nixos/xnix（先手动移走或改名）" >&2; exit 1
+fi
+cp -rL "$src" "$root/etc/nixos/xnix"
 [[ -e "$root/etc/nixos/xnix/hosts/$host.nix" ]] || { echo "没有 host: $host"; exit 1; }
 
 # 硬件事实：让 nixos-generate-config 产出的 hardware-configuration 被 host 引入

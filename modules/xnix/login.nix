@@ -4,6 +4,12 @@ let
   loginOn = p.desktop.loginManager != "none";
   useRegreet = p.desktop.loginManager == "regreet";
 
+  # vmwgfx 没有显式 DRM modifier：GTK4 的 GL/dmabuf 路径会被合成器断开，
+  # 需要强制软件渲染；实体机保持默认 GL（R1-21）。
+  vmwgfx = config.virtualisation.vmware.guest.enable;
+  vmwgfxGtkEnv = lib.optionalString vmwgfx "GSK_RENDERER=cairo GDK_DEBUG=no-gl ";
+  vmwgfxCursorEnv = lib.optionalString vmwgfx "WLR_NO_HARDWARE_CURSORS=1; ";
+
   # ReGreet 的默认会话缓存里要写用户名；取第一个普通用户（本机就是 nixos），
   # 不再把用户名硬编码第二遍。
   primaryUser =
@@ -79,6 +85,7 @@ in
     # 覆盖 programs.regreet 生成的 default_session.command，只为在 cage 前面
     # 补几句 export（原因见上面注释）。
     #
+    # 下面两句只在 virtualisation.vmware.guest.enable 时拼进去（实体机走默认 GL）。
     # GSK_RENDERER=cairo / GDK_DEBUG=no-gl：vmwgfx 的 GEM handle 不能 close
     # （cage 日志 drmCloseBufferHandle / wlr_linux_dmabuf_v1 close handle 报
     # Invalid argument），GTK4 默认的 GL 渲染走 dmabuf 就会被合成器断开
@@ -94,10 +101,11 @@ in
       user = "greeter";
       command = lib.mkForce (
         "sh -c 'export XDG_RUNTIME_DIR=/run/user/993 HOME=/var/lib/greeter "
-        + "GSK_RENDERER=cairo GDK_DEBUG=no-gl "
+        + vmwgfxGtkEnv
         + "XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 "
         + "XCURSOR_PATH=${pkgs.adwaita-icon-theme}/share/icons:/run/current-system/sw/share/icons "
-        + "WLR_NO_HARDWARE_CURSORS=1; exec "
+        + vmwgfxCursorEnv
+        + "exec "
         + "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -d -- "
         + "${config.programs.regreet.package}/bin/regreet'"
       );
