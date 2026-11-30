@@ -340,3 +340,8 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
 - 自检：hyprctl binds | grep -c 'dispatcher: workspace' 应为 10；
   hyprctl dispatch workspace 4 后 hyprctl activeworkspace 报 workspace ID 4。
 - 工作区是虚拟桌面，切过去是空的，需要自己开窗口（SUPER+Return）。
+- 顶栏偶发不出现：waybar 在 Hyprland 就绪前启动会 exit-code，积累到
+  start-limit-hit 就再也不起了。现在的 unit 设了
+  Unit.StartLimitIntervalSec = "0" + Service.Restart = "on-failure"
+  和 RestartSec = 2，会自己重试；临时救急还是可以
+  systemctl --user restart waybar。
