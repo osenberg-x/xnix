@@ -66,7 +66,7 @@
       set -e
       hyprctl version | head -3
       hyprctl getoption general:gaps_out
-      systemctl --user is-active --quiet mako waybar hyprpaper cliphist-store-text && echo "user services OK"
+      systemctl --user is-active --quiet mako waybar swaybg hypridle cliphist-store-text && echo "user services OK"
       test -s ''${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.conf && echo "hyprland.conf OK"
       grep -q 'col.active_border' ''${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.conf && echo "Stylix OK"
     '')
