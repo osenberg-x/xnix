@@ -32,16 +32,16 @@ in
     # XDG_RUNTIME_DIR；而 cage 没有这个变量会立刻退出（实测日志：
     # "XDG_RUNTIME_DIR is not set in the environment"），随后 greetd 反复
     # 报 "greeter exited without creating a session" 直到 start-limit-hit。
-    # 所以固定 greeter 的 uid，在 /run/user 下建好目录，并让 greetd 把这个
-    # 变量传给它 fork 出来的 greeter（子进程继承服务环境）。
+    # 固定 greeter 的 uid、在启动前建好 /run/user/993，并把变量传给它
+    # fork 出来的 greeter（子进程继承服务环境）。
     users.users.greeter = {
       uid = 993;
       extraGroups = [ "video" "render" ];
     };
-    systemd.tmpfiles.rules = [
-      "d /run/user/993 0700 greeter greeter -"
-    ];
-    systemd.services.greetd.environment.XDG_RUNTIME_DIR = "/run/user/993";
+    systemd.services.greetd = {
+      environment.XDG_RUNTIME_DIR = "/run/user/993";
+      serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/install -d -m 0700 -o greeter -g greeter /run/user/993";
+    };
 
     programs.regreet = lib.mkIf useRegreet {
       # stylix 的 target 会按 stylix.targets.regreet.enable 给这个选项写 false，
