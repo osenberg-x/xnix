@@ -48,11 +48,9 @@ COLS = [
             ("SUPER + Return", "打开 foot 终端"),
             ("SUPER + D", "fuzzel 启动器"),
             ("SUPER + Q", "关闭当前窗口"),
-            ("SUPER + 1…9 / 0", "切 workspace 1…10（SHIFT 移窗）"),
-            ("SUPER + 滚轮", "上一个 / 下一个 workspace"),
+            ("SUPER + 1…9 / 0", "切 workspace 1…10（滚轮换页）"),
             ("SUPER + CTRL + L", "锁屏（swaylock）"),
             ("hyprctl reload", "改完 hypr 配置后重载"),
-            ("hyprctl monitors", "查分辨率与缩放"),
             ("hyprctl dispatch exec <cmd>", "从命令行起一个窗口"),
         ],
     ),
@@ -108,10 +106,12 @@ def main():
         d.text((cx, 300), title, font=F("cjk_bold", 27), fill=BLUE)
         d.rectangle([cx, 344, cx + COL_W, 346], fill=RULE)
         y = 380
+        # 每栏条目数可能不同：按栏高压缩行距，避免最后一栏压到页脚
+        step = min(84, (958 - y) // max(1, len(items)))
         for cmd, desc in items:
             d.text((cx, y), cmd, font=fit(cmd, 22, COL_W), fill=GREEN)
-            d.text((cx, y + 32), desc, font=F("cjk", 17), fill=DIM)
-            y += 84
+            d.text((cx, y + min(32, step - 24)), desc, font=F("cjk", 17), fill=DIM)
+            y += step
 
     for x in (660, 1280):
         d.rectangle([x, 296, x + 2, 950], fill=RULE)
