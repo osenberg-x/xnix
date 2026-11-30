@@ -310,3 +310,18 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
   → `SUPER+CTRL+L` 锁屏；`xnix-check` 在 PATH、`xnix-lock` 在 HM profile。
 
 
+
+## 17. 命令速查壁纸（2026-11-30）
+
+- `assets/commands.jpg`：1920x1080，三栏命令速查（系统/重建、桌面/Hyprland、
+  会话/排查），gruvbox 配色与 stylix 主题一致；生成脚本
+  `assets/make-commands-wallpaper.py`（Pillow；字体用 Windows 自带的
+  consola/msyh，换机器改脚本里的 `FONTS` 即可）。
+- 设为当前背景：`hosts/profiles/station.nix` 里
+  `theming.wallpaper = ../../assets/commands.jpg;`；换回纯字标版就改成
+  `../../assets/wallpaper.jpg` 再 switch。两份图都在仓库里，不用重新生成。
+- 生效范围：swaybg（桌面）和 ReGreet（登录背景）引用同一个 Nix path，一次
+  `nixos-rebuild switch` 两处一起换（换完记得 `sudo systemctl restart greetd`
+  让 ReGreet 重新读）。
+- 1280x800 下登录卡会盖住中栏，左右两栏可见；宽屏（2358x1278）三栏全见。
+  纯视觉遮挡，不影响功能。
