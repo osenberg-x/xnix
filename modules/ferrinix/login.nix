@@ -4,6 +4,13 @@ let
   loginOn = p.desktop.loginManager != "none";
   useRegreet = p.desktop.loginManager == "regreet";
 
+  # ReGreet 的默认会话缓存里要写用户名；取第一个普通用户（本机就是 nixos），
+  # 不再把用户名硬编码第二遍。
+  primaryUser =
+    builtins.head (builtins.filter
+      (n: config.users.users.${n}.isNormalUser or false)
+      (builtins.attrNames config.users.users));
+
   # Stylix 的 regreet target 已经负责：壁纸、GTK 命名色（它的 gtk.css 模板）、
   # 字体、光标、图标、深浅色。这里只加几条排版微调，别再自己写颜色，
   # 否则会和 stylix 的 programs.regreet.extraCss 冲突。
@@ -90,6 +97,31 @@ in
     stylix.targets.regreet = lib.mkIf (useRegreet && p.theming.enable) {
       enable = lib.mkForce true;
       extraCss = cardCss;
+    };
+
+    # ReGreet 0.3.0 只按“上次会话”缓存预选会话（model.rs 里 active_session_id
+    # 初值是 None），首次登录下拉框是空的；直接点 Login 会退化成用登录 shell
+    # 启动会话。这里把缓存预置成第一次正常登录后的样子：默认用户 + Hyprland。
+    systemd.services.regreet-default-session = lib.mkIf useRegreet {
+      description = "Seed ReGreet cache with the default user/session";
+      wantedBy = [ "greetd.service" ];
+      before = [ "greetd.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        install -d -m 0755 /var/lib/regreet
+        if [ ! -e /var/lib/regreet/state.toml ]; then
+          cat > /var/lib/regreet/state.toml <<'EOF'
+        last_user = "${primaryUser}"
+        [user_to_last_sess]
+        ${primaryUser} = "Hyprland"
+        EOF
+          chown greeter:greeter /var/lib/regreet/state.toml
+          chmod 0644 /var/lib/regreet/state.toml
+        fi
+      '';
     };
   };
 }
