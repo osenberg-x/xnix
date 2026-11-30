@@ -23,8 +23,9 @@ NixOS 26.05 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1
   现在显式给 Adwaita 主题 + `WLR_NO_HARDWARE_CURSORS=1`，见 NOTES §15。
 - 与方案不同的两处替代：hyprpaper → swaybg（vmwgfx 的 dmabuf modifier 问题）、
   hyprlock → swaylock（screencopy 在本栈崩）。
-- 背景是**常用命令速查壁纸**（`assets/commands.jpg`，三栏：系统/桌面/排查），
-  生成脚本 `assets/make-commands-wallpaper.py`；想换回纯字标版把
+- 背景是**常用命令速查壁纸**（`assets/commands.jpg`）：右下角一块约 1/4 屏的
+  两栏面板（系统/重建 + Hyprland 键位），其余留白；生成脚本
+  `assets/make-commands-wallpaper.py`；想换回纯字标版把
   `hosts/profiles/station.nix` 里 `theming.wallpaper` 指向 `../../assets/wallpaper.jpg`。
 - 维护入口：`ssh nixos@192.168.98.184`（密码 `nixos`，sudo 同密码）。
 

@@ -313,19 +313,20 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
 
 ## 17. 命令速查壁纸（2026-11-30）
 
-- `assets/commands.jpg`：1920x1080，三栏命令速查（系统/重建、桌面/Hyprland、
-  会话/排查），gruvbox 配色与 stylix 主题一致；生成脚本
-  `assets/make-commands-wallpaper.py`（Pillow；字体用 Windows 自带的
-  consola/msyh，换机器改脚本里的 `FONTS` 即可）。
+- `assets/commands.jpg`：1920x1080 渐变底，**右下角**一块约 1/4 屏的半透明面板，
+  两栏：系统/重建（10 条）、桌面/Hyprland（11 条键位）；左上角只留一个小字标，
+  其余留白。gruvbox 配色与 stylix 主题一致。
+- 生成脚本 `assets/make-commands-wallpaper.py`（Pillow；字体用 Windows 自带的
+  consola/msyh，换机器改 `FONTS`；面板位置改 `PANEL`，条目改 `COLS`，
+  行距是每栏的 `step`）。
+- 面板几何：0.51 x 0.55 屏 ≈ 28% 面积；1280x800 下再等比缩小，字会偏小，
+  想更清楚就把 `PANEL` 和字号一起调大。
 - 设为当前背景：`hosts/profiles/station.nix` 里
   `theming.wallpaper = ../../assets/commands.jpg;`；换回纯字标版就改成
-  `../../assets/wallpaper.jpg` 再 switch。两份图都在仓库里，不用重新生成。
+  `../../assets/wallpaper.jpg` 再 switch。
 - 生效范围：swaybg（桌面）和 ReGreet（登录背景）引用同一个 Nix path，一次
-  `nixos-rebuild switch` 两处一起换（换完记得 `sudo systemctl restart greetd`
+  `nixos-rebuild switch` 两处一起换（换完 `sudo systemctl restart greetd`
   让 ReGreet 重新读）。
-- 1280x800 下登录卡会盖住中栏，左右两栏可见；宽屏（2358x1278）三栏全见。
-  纯视觉遮挡，不影响功能。
-
 
 ## 18. 工作区不是只有 3 个（2026-11-30）
 
