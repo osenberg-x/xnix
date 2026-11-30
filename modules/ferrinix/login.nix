@@ -84,11 +84,19 @@ in
     # Invalid argument），GTK4 默认的 GL 渲染走 dmabuf 就会被合成器断开
     # （regreet 报 "Error 71 (协议错误)"）。强制软件渲染走 wl_shm 绕开这条路。
     # HOME 给一个可写目录，否则 GTK 连 shader cache / dconf 都写不了。
+    #
+    # XCURSOR_*：greeter 环境里没有主题名，wlroots 于是按默认名 "default" 找
+    # 光标主题——系统里没有这个目录（只有 Adwaita/hicolor/locolor），光标图
+    # 片加载失败就完全不画指针（鼠标移到登录界面看不到箭头）。显式指定
+    # Adwaita，并把主题目录放进 XCURSOR_PATH（cage 自己也用它画指针）。
+    environment.systemPackages = [ pkgs.adwaita-icon-theme ];
     services.greetd.settings.default_session = lib.mkIf useRegreet {
       user = "greeter";
       command = lib.mkForce (
         "sh -c 'export XDG_RUNTIME_DIR=/run/user/993 HOME=/var/lib/greeter "
-        + "GSK_RENDERER=cairo GDK_DEBUG=no-gl; exec "
+        + "GSK_RENDERER=cairo GDK_DEBUG=no-gl "
+        + "XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 "
+        + "XCURSOR_PATH=${pkgs.adwaita-icon-theme}/share/icons:/run/current-system/sw/share/icons; exec "
         + "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -d -- "
         + "${config.programs.regreet.package}/bin/regreet'"
       );
