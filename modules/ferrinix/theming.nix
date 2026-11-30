@@ -20,7 +20,9 @@ in
         gtk.enable = true;
         qt.enable = true;
       };
-      # polarity / opacity 等顶层选项名不在本文档写死（§8 项 3）；默认值不影响跑通
+      # gruvbox-dark-hard 是暗色方案；显式写死 polarity，否则 stylix 的
+      # regreet target 拿到 "either"、把 GTK 深色偏好算成 false（登录界面变亮色）。
+      polarity = "dark";
     };
   };
 }
