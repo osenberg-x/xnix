@@ -46,10 +46,14 @@ in
           "hyprland/workspaces" = {
             format = "{name}";
             on-click = "activate";
-            # 工作区是动态的；固定显示 1..9，按 SUPER+4 时能直接看到 4 出现。
-            "persistent-workspaces" = {
-              "*" = 9;
-            };
+            # 不给 persistent-workspaces：那个选项是“按输出预占 N 个空格子”，
+            # 写 "*" = 9 就是开机先在顶栏摆出 1..9 九个桌面，而 Hyprland 自己
+            # 启动时只建 1 个。去掉后只列合成器里真实存在的工作区：开机一个 "1"，
+            # 按 SUPER+4 才多出 4。
+            # 代价是 Hyprland 的默认规则：空 且 非当前 的工作区会被销毁
+            # （workspace rule 的 persistent 才保留），所以空着切走的那格会消失。
+            # 想把 "1" 永远钉住：另加 "persistent-workspaces" = { "*" = 1; }。
+            "sort-by" = "number";   # 动态新增按数字排，10 不会排到 1 后面
           };
           "hyprland/window" = {
             max-length = 40;

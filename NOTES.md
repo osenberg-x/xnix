@@ -336,8 +336,15 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
 - 现状：home/keybinds/hyprland-default.nix 绑了 SUPER+1..9、SUPER+0（=10），
   以及 SUPER+SHIFT+1..9/0 移窗、SUPER+滚轮 相对切换（workspace, e+1 /
   workspace, e-1）。
-- waybar 用 persistent-workspaces = { "*" = 9; } 固定显示 1..9，按 SUPER+4 能
-  直接看到 4 出现并高亮。
+- waybar 的 workspaces 模块只列**合成器里真实存在**的工作区（sort-by = number
+  按数字排）。别再写 persistent-workspaces = { "*" = 9; }：那个选项是“按输出
+  预占 N 个空格子”，开机就会先在顶栏摆出 1..9 九个，而 Hyprland 启动时只有
+  1 个——看起来就像“一开机就有 9 个桌面”。
+- 代价：Hyprland 默认会销毁“空 且 非当前”的工作区（workspace rule 的
+  persistent 才保留），所以空着切走的那一格会消失。想把 "1" 永远钉住就加回
+  persistent-workspaces = { "*" = 1; }（只钉 1 格，不会摆满）。
+- 自检：刚启动时 hyprctl workspaces -j 只有 1 条记录、顶栏只有一个 "1"；
+  hyprctl dispatch workspace 4 之后才多出 "4"。
 - 自检：hyprctl binds | grep -c 'dispatcher: workspace' 应为 10；
   hyprctl dispatch workspace 4 后 hyprctl activeworkspace 报 workspace ID 4。
 - 工作区是虚拟桌面，切过去是空的，需要自己开窗口（SUPER+Return）。
