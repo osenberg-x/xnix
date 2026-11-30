@@ -155,6 +155,14 @@ in
         Install.WantedBy = [ "hyprland-session.target" ];
       };
 
+      # waybar 在 Hyprland 完全就绪前启动会 exit-code；关掉启动频率限制并自动重试，
+      # 否则会积攒到 start-limit-hit（登录后顶栏不出现）。
+      waybar = {
+        Unit.StartLimitIntervalSec = "0";
+        Service.Restart = "on-failure";
+        Service.RestartSec = 2;
+      };
+
       swaybg = lib.mkIf (!useHyprpaper) {
         Unit.Description = "swaybg 壁纸";
         Service.ExecStart = "${pkgs.swaybg}/bin/swaybg -m fill -i ${p.theming.wallpaper}";
