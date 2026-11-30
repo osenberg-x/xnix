@@ -79,6 +79,49 @@ in
     programs.fuzzel.enable = p.desktop.launcher == "fuzzel";
     services.mako.enable = makoOn;
 
+    # HM 的 hyprlock 模块才会写 ~/.config/hypr/hyprlock.conf；
+    # NixOS 侧 programs.hyprlock 只装包 + PAM + 拉 hypridle。
+    programs.hyprlock = {
+      enable = true;
+      settings = {
+        general = {
+          hide_cursor = true;
+          ignore_empty_input = true;
+        };
+        animations = {
+          enabled = true;
+          fade_in = {
+            duration = 300;
+            bezier = "easeOutQuint";
+          };
+          fade_out = {
+            duration = 300;
+            bezier = "easeOutQuint";
+          };
+        };
+        # stylix 会往同名的 background/input-field 段里合颜色与壁纸路径，
+        # 所以这里必须用 attrset（单段）而不是 list，否则类型冲突。
+        input-field = {
+          monitor = "";
+          size = "240, 44";
+          outline_thickness = 2;
+          rounding = 10;
+          dots_size = 0.2;
+          dots_spacing = 0.4;
+          dots_center = true;
+          placeholder_text = "<i>输入密码</i>";
+        };
+        label = {
+          monitor = "";
+          text = "$TIME";
+          font_size = 42;
+          position = "0, 160";
+          halign = "center";
+          valign = "center";
+        };
+      };
+    };
+
     # 壁纸 daemon 可替换：hyprpaper 在没显式 DRM modifier 的机器（本 VM）上传
     # dmabuf 会被 Hyprland 拒掉（wl_surface#N: invalid arguments for .attach），
     # 这时用 swaybg（shm 上传）替代，见 NOTES §9。
