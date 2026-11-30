@@ -10,6 +10,9 @@
     configType = "hyprlang";        # 必须显式：HM 默认随 home.stateVersion 漂到 "lua"
     notifications = "mako";         # "mako" | "swaync" | "none"
     launcher = "fuzzel";            # "fuzzel" | "anyrun" | "none"
+    # "hyprpaper" | "swaybg"。本 VM 的 vmwgfx 没有显式 DRM modifier，
+    # hyprpaper 0.8.4 的 dmabuf attach 会被 Hyprland 0.55.4 拒掉 → 用 swaybg。
+    wallpaper = "swaybg";
   };
 
   theming = {
