@@ -19,7 +19,9 @@
 
   theming = {
     enable = true;
-    wallpaper = ../../assets/wallpaper.jpg;   # 相对**本文件**（在 hosts/profiles/），不是相对 flake 根
+    # 当前用常用命令速查壁纸；想换回纯字标版就改成 ../../assets/wallpaper.jpg
+    # （相对**本文件**的路径，不是相对 flake 根）
+    wallpaper = ../../assets/commands.jpg;
     scheme = "gruvbox-dark-hard";             # pkgs.base16-schemes 里的主题名
   };
 
