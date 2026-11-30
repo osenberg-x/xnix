@@ -269,3 +269,22 @@ ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 
 - 排障提示：greetd 0.10.3 的 IPC socket 是 `/run/greetd-<pid>.sock`，不是
   `/run/greetd.sock`；自动化要 glob。
 
+## 15. 登录界面不显示鼠标（2026-11-30）
+
+- 现象：ReGreet 能操作，但界面上看不见指针（用户报告；截图里也确实没有）。
+- 根因：wlroots 只按 `XCURSOR_THEME` 找光标主题。greeter 环境里只有 NixOS 带的
+  `XCURSOR_PATH`，没有 `XCURSOR_THEME`/`XCURSOR_SIZE`，于是按默认名 `default`
+  去找；`/run/current-system/sw/share/icons` 里只有 `Adwaita`、`hicolor`、
+  `locolor`，没有 `default` → 光标图片加载失败，指针干脆不画（不是透明，是没画）。
+  另：`stylix.cursor` 为 null、`home-manager.users.nixos.home.pointerCursor`
+  不是 attrset，stylix 和 HM 都没给光标主题。
+- 做法（`modules/ferrinix/login.nix`）：
+  - `environment.systemPackages = [ pkgs.adwaita-icon-theme ];`
+  - greeter 命令里 export `XCURSOR_THEME=Adwaita XCURSOR_SIZE=24`
+    `XCURSOR_PATH=${pkgs.adwaita-icon-theme}/share/icons:/run/current-system/sw/share/icons`；
+  - `WLR_NO_HARDWARE_CURSORS=1`：vmwgfx 的硬件光标层在这一栈同样不出图，强制
+    软件光标把指针合成进 framebuffer（开销可忽略，且 VMware 里更可预测）。
+- 验证：必须用 `wayshot -c`（带 `--cursor`，wlr-screencopy 的 with_cursor）截图；
+  不带 `-c` 的截图永远看不到指针，不能拿它判断“鼠标没画出来”。另外 `wlrctl
+  pointer move` 是**相对**位移，不是绝对坐标，测试时容易把指针推出屏幕外。
+

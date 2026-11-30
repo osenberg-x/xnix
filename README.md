@@ -11,6 +11,8 @@ NixOS 26.05 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1
   fuzzel、foot、swaybg 壁纸、swaylock 锁屏均实测可用，坑与结论见 NOTES §13。
 - **图形登录已跑通**：tty1 上是 greetd + ReGreet（Rust）+ cage 的登录界面，
   选 `nixos` 输密码即进 Hyprland；坑与结论见 NOTES §14。
+- **登录界面的鼠标已修好**：Mesa/vmwgfx 默认不画指针（缺 `XCURSOR_THEME`），
+  现在显式给 Adwaita 主题 + `WLR_NO_HARDWARE_CURSORS=1`，见 NOTES §15。
 - 与方案不同的两处替代：hyprpaper → swaybg（vmwgfx 的 dmabuf modifier 问题）、
   hyprlock → swaylock（screencopy 在本栈崩）。
 - 维护入口：`ssh nixos@192.168.98.184`（密码 `nixos`，sudo 同密码）。
