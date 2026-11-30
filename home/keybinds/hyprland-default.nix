@@ -35,7 +35,7 @@
     "SUPER, D, exec, fuzzel"
     "SUPER, Q, killactive,"
     "SUPER SHIFT, Q, exit,"
-    "SUPER CONTROL, L, exec, hyprlock"
+    "SUPER CONTROL, L, exec, ferrinix-lock"
     "SUPER, LEFT, movefocus, l"
     "SUPER, RIGHT, movefocus, r"
     "SUPER, U, movefocus, u"

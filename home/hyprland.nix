@@ -5,6 +5,11 @@ let
   preset = import ./keybinds/${p.desktop.keymap}.nix { inherit lib pkgs; };
   useHyprpaper = p.desktop.wallpaper == "hyprpaper";
   makoOn = p.desktop.notifications == "mako";
+  # hyprlock 0.9.5 在 Hyprland 0.55.4 + vmwgfx 上 screencopy 被拒会直接 abort，
+  # 锁屏改用 swaylock（ext-session-lock-v1）；键位与 hypridle 都指向这个 wrapper。
+  lock = pkgs.writeShellScriptBin "ferrinix-lock" ''
+    exec ${pkgs.swaylock}/bin/swaylock -f -i ${p.theming.wallpaper} --scaling fill
+  '';
 in
 {
   config = lib.mkIf on {
@@ -79,48 +84,8 @@ in
     programs.fuzzel.enable = p.desktop.launcher == "fuzzel";
     services.mako.enable = makoOn;
 
-    # HM 的 hyprlock 模块才会写 ~/.config/hypr/hyprlock.conf；
-    # NixOS 侧 programs.hyprlock 只装包 + PAM + 拉 hypridle。
-    programs.hyprlock = {
-      enable = true;
-      settings = {
-        general = {
-          hide_cursor = true;
-          ignore_empty_input = true;
-        };
-        animations = {
-          enabled = true;
-          fade_in = {
-            duration = 300;
-            bezier = "easeOutQuint";
-          };
-          fade_out = {
-            duration = 300;
-            bezier = "easeOutQuint";
-          };
-        };
-        # stylix 会往同名的 background/input-field 段里合颜色与壁纸路径，
-        # 所以这里必须用 attrset（单段）而不是 list，否则类型冲突。
-        input-field = {
-          monitor = "";
-          size = "240, 44";
-          outline_thickness = 2;
-          rounding = 10;
-          dots_size = 0.2;
-          dots_spacing = 0.4;
-          dots_center = true;
-          placeholder_text = "<i>输入密码</i>";
-        };
-        label = {
-          monitor = "";
-          text = "$TIME";
-          font_size = 42;
-          position = "0, 160";
-          halign = "center";
-          valign = "center";
-        };
-      };
-    };
+    # hyprlock 0.9.5 在本栈上 screencopy 被拒（crash report 见 NOTES §12），
+    # 所以这里不再配置 hyprlock，改用上面的 ferrinix-lock（swaylock）。
 
     # 壁纸 daemon 可替换：hyprpaper 在没显式 DRM modifier 的机器（本 VM）上传
     # dmabuf 会被 Hyprland 拒掉（wl_surface#N: invalid arguments for .attach），
@@ -128,18 +93,18 @@ in
     # stylix 的 hyprpaper target 会硬写 enable = true，所以这里必须 mkForce。
     services.hyprpaper.enable = lib.mkForce useHyprpaper;
 
-    # NixOS 的 programs.hyprlock 会拉开 services.hypridle，而 hypridle 0.1.7
-    # 找不到配置会直接 std::runtime_error 崩掉，这里补一份最小配置。
+    # hypridle 0.1.7 找不到配置会直接 std::runtime_error 崩掉，这里补一份最小配置；
+    # 锁定命令走 ferrinix-lock（swaylock），不用 hyprlock（见上）。
     xdg.configFile."hypr/hypridle.conf".text = ''
       general {
-          lock_cmd = pidof hyprlock || hyprlock
+          lock_cmd = pidof swaylock || ${lock}/bin/ferrinix-lock
           before_sleep_cmd = loginctl lock-session
           after_sleep_cmd = hyprctl dispatch dpms on
       }
 
       listener {
           timeout = 300
-          on-timeout = loginctl lock-session
+          on-timeout = ${lock}/bin/ferrinix-lock
       }
 
       listener {
@@ -158,7 +123,6 @@ in
         fuzzel.enable = p.desktop.launcher == "fuzzel";
         mako.enable = makoOn;
         hyprpaper.enable = lib.mkForce useHyprpaper;   # stylix 硬写 true，必须 mkForce
-        hyprlock.enable = true;
         gtk.enable = true;
       };
     };
@@ -196,7 +160,7 @@ in
     };
 
     home.packages = with pkgs; [
-      foot fuzzel waybar mako wlsunset
+      foot fuzzel waybar mako wlsunset lock
     ] ++ lib.optional (p.desktop.wallpaper == "swaybg") swaybg;
   };
 }
