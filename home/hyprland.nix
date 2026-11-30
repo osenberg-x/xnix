@@ -78,7 +78,8 @@ in
     # 壁纸 daemon 可替换：hyprpaper 在没显式 DRM modifier 的机器（本 VM）上传
     # dmabuf 会被 Hyprland 拒掉（wl_surface#N: invalid arguments for .attach），
     # 这时用 swaybg（shm 上传）替代，见 NOTES §9。
-    services.hyprpaper.enable = lib.mkIf useHyprpaper (lib.mkDefault true);
+    # stylix 的 hyprpaper target 会硬写 enable = true，所以这里必须 mkForce。
+    services.hyprpaper.enable = lib.mkForce useHyprpaper;
 
     # NixOS 的 programs.hyprlock 会拉开 services.hypridle，而 hypridle 0.1.7
     # 找不到配置会直接 std::runtime_error 崩掉，这里补一份最小配置。
@@ -109,7 +110,7 @@ in
         foot.enable = true;
         fuzzel.enable = p.desktop.launcher == "fuzzel";
         mako.enable = makoOn;
-        hyprpaper.enable = useHyprpaper;
+        hyprpaper.enable = lib.mkForce useHyprpaper;   # stylix 硬写 true，必须 mkForce
         hyprlock.enable = true;
         gtk.enable = true;
       };
