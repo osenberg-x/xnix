@@ -206,3 +206,66 @@ VMware 虚机、BIOS 固件、已有一个 `nixos` 账号。下面每条都是**
 - 未验证：HiDPI 多屏、休眠唤醒、真机 GPU、fcitx5 实际输入（只在 fuzzel 列表里
   看到 entry；P0 没自动启动 fcitx5）。
 
+## 14. 登录管理：greetd + ReGreet（Rust）+ cage（2026-11-30）
+
+选型按「Rust 优先」：**greetd**（Rust 会话管理器）+ **ReGreet**（Rust/GTK4 登录界面），
+跑在 **cage**（几百 KB 的 kiosk 合成器）上。没选 ly（C + TUI）和 lemurs（Rust 但自管
+会话、PAM/logind 集成不如 greetd 直接）；tuigreet（纯 Rust TUI）留作 3D 失效时的退路。
+
+登录链：`greetd` → PAM → session worker → `dbus-run-session cage -s -d -- regreet`
+→ 认证成功后 greetd 在同一个 VT 起 `start-hyprland`（session 来自
+`hyprland.desktop`，用 `services.displayManager.sessionPackages` 注册）。
+
+以下四条都是本机实测踩出来的，照方案直觉写不会碰到：
+
+### 14.1 greeter 没有 `XDG_RUNTIME_DIR`
+
+cage 直接报 `XDG_RUNTIME_DIR is not set in the environment` 退出。给
+`greetd.service` 加 `Environment=` 不行（PAM 会重写会话环境），用 tmpfiles 建
+`/run/user/993` 也不行（`user@993` 停止时被删）。做法：在 `default_session.command`
+里显式 export（`lib.mkForce` 覆盖 `programs.regreet` 生成的命令），`ExecStartPre`
+用 `install -d -m 0700 -o greeter -g greeter /run/user/993 /var/lib/greeter` 建目录。
+
+### 14.2 greeter 拿不到 seat
+
+cage 里 libseat 报 `Backend 'logind' failed to open seat, skipping`，退回 builtin
+后端又打不开 `/dev/tty0`（greeter 不是 root），最终 `Unable to create the wlroots
+backend`。做法：`services.seatd.enable = true;`，greeter 加 `video`/`render`/`seat`
+组，greetd `after/wants = [ "seatd.service" ]`。seatd 日志出现
+`New client connected … uid=993`、`Opened client 1 on seat0`，cage 用
+`Seat opened with backend 'seatd'`。
+
+### 14.3 GTK4 客户端被 wlroots 断开（dmabuf）
+
+cage 已能初始化 vmwgfx 的 DRM/EGL（`Using EGL 1.5`、`GL renderer: SVGA3D`），
+ReGreet 一连接就断：cage 侧 `drmCloseBufferHandle failed: Invalid argument`、
+`Failed to close buffer handle for plane 0: Invalid argument`、
+`[wayland] error in client communication`；客户端 `Gdk-Message: Error 71 (协议错误)`。
+和 hyprpaper（§13.6）同一家族：vmwgfx 不给显式 DRM modifier。
+做法：greeter 命令里 `GSK_RENDERER=cairo GDK_DEBUG=no-gl`（GTK4 走 cairo 软件渲染、
+wl_shm），`HOME=/var/lib/greeter`（`/var/empty` 不可写，shader cache/dconf 写不进去）。
+
+### 14.4 首次登录 Session 下拉框是空的
+
+ReGreet 0.3.0 只在缓存里有 last session 时才预选（`src/gui/model.rs` 的
+`active_session_id` 初值 None，`src/cache/mod.rs` 读 `/var/lib/regreet/state.toml`）。
+做法：oneshot `regreet-default-session.service`（`wantedBy`/`before` greetd）预置
+`last_user = "nixos"` + `[user_to_last_sess] nixos = "Hyprland"`。
+两个坑：`nixos-rebuild switch` 不会为已 active 的 greetd 补跑该单元，首次部署要
+`systemctl start regreet-default-session` 再 `systemctl restart greetd`；下拉框里还有
+`Hyprland (uwsm-managed)`，uwsm 没装、选了会失败，默认必须是 `Hyprland`。
+
+### 14.5 验证记录（2026-11-30）
+
+- 截图：`.ferrinix-stage/login5.png`（登录界面，Session=Hyprland）、`login6.png`
+  （密码框）、`desk_login.png`（登录后的 Hyprland 桌面 + waybar）。
+- 注入工具：`wtype`（`zwp_virtual_keyboard_v1`，`nix build nixpkgs#wtype`）敲键盘、
+  `wlrctl`（`zwlr_virtual_pointer_v1`，`nix build nixpkgs#wlrctl`）点鼠标、
+  `wayshot`（以 greeter 身份）截图。
+- 端到端：输入密码后 journal 出现
+  `pam_unix(greetd:session): session opened for user nixos(uid=1000)`，
+  `loginctl show-session` = `Type=wayland` / `Class=user` / `TTY=tty1` / `Active=yes`，
+  Hyprland 在 tty1，waybar/mako/swaybg/hypridle/cliphist 全 active，`systemctl --failed` 空。
+- 排障提示：greetd 0.10.3 的 IPC socket 是 `/run/greetd-<pid>.sock`，不是
+  `/run/greetd.sock`；自动化要 glob。
+

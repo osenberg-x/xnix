@@ -9,6 +9,8 @@ NixOS 26.05 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1
   `home-manager-nixos.service` active，`systemctl --failed` 为空。
 - **图形桌面已跑通**：开 3D 后 `start-hyprland` 进 Hyprland；waybar、mako、
   fuzzel、foot、swaybg 壁纸、swaylock 锁屏均实测可用，坑与结论见 NOTES §13。
+- **图形登录已跑通**：tty1 上是 greetd + ReGreet（Rust）+ cage 的登录界面，
+  选 `nixos` 输密码即进 Hyprland；坑与结论见 NOTES §14。
 - 与方案不同的两处替代：hyprpaper → swaybg（vmwgfx 的 dmabuf modifier 问题）、
   hyprlock → swaylock（screencopy 在本栈崩）。
 - 维护入口：`ssh nixos@192.168.98.184`（密码 `nixos`，sudo 同密码）。
@@ -25,6 +27,7 @@ hosts/
 modules/ferrinix/
   options.nix              # ferrinix.enable / ferrinix.desktop.live
   desktop/hyprland.nix     # 系统层 Hyprland
+  login.nix                # 登录管理：greetd + ReGreet（Rust）+ cage + seatd
   theming.nix              # Stylix 编排
   autodetect.nix           # P0 占位
 home/
@@ -52,17 +55,25 @@ nix eval .#nixosConfigurations.off.config.programs.hyprland.enable   # 期望 fa
 sudo nixos-rebuild switch --flake .#station --dry-activate
 sudo nixos-rebuild switch --flake .#station
 
+# 登录（图形登录界面在 tty1；改完 login.nix 后）
+sudo systemctl restart greetd
+
+# 首次部署后给 ReGreet 预置默认会话（switch 不会补跑已 active 的依赖单元）
+sudo systemctl start regreet-default-session && sudo systemctl restart greetd
+
 # 回滚（系统 + HM 都要回）
 sudo nixos-rebuild switch --flake .#station --rollback
 home-manager generations
 
-# 进桌面（无显示管理器，P0 用 start-hyprland）
+# 桌面（没开 3D 时的手动退路；正常走登录界面）
 start-hyprland
 ```
 
 ## 桌面怎么用
 
-控制台登录 `nixos` 后跑 `start-hyprland` 即可（P0 不装显示管理器）。
+开机后 tty1 就是图形登录界面（greetd + ReGreet）：选用户 `nixos`、Session
+`Hyprland`，输密码回车即进桌面。没开 3D 时登录会退回 tty，用
+`start-hyprland` 或在 tty 上登录后手动起。
 
 | 按键 | 动作 |
 | --- | --- |
