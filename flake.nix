@@ -2,16 +2,16 @@
   description = "Xnix - declarative NixOS config set";
 
   inputs = {
-    # 国内源：nixpkgs 走 NJU 的 NixOS channel tarball（含 flake.nix，境内直连）
-    nixpkgs.url = "tarball+https://mirror.nju.edu.cn/nix-channels/nixos-26.05/nixexprs.tar.xz";
+    # 国内源：nixpkgs 走 USTC 的 NixOS channel tarball（含 flake.nix，境内直连）；NJU 尚未同步 26.11
+    nixpkgs.url = "tarball+https://mirrors.ustc.edu.cn/nix-channels/nixos-26.11/nixexprs.tar.xz";
 
     home-manager = {
-      url = "tarball+https://gh-proxy.com/https://github.com/nix-community/home-manager/archive/refs/heads/release-26.05.tar.gz";
+      url = "tarball+https://gh-proxy.com/https://github.com/nix-community/home-manager/archive/refs/heads/release-26.11.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     stylix = {
-      url = "tarball+https://gh-proxy.com/https://github.com/danth/stylix/archive/refs/heads/release-26.05.tar.gz";
+      url = "tarball+https://gh-proxy.com/https://github.com/danth/stylix/archive/refs/heads/release-26.11.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -35,7 +35,7 @@
       system = "x86_64-linux";
       inherit (nixpkgs) lib;
       pkgs = nixpkgs.legacyPackages.${system};
-      baseProfile = import ./hosts/profiles/station.nix;
+      baseProfile = import ./hosts/profiles/default.nix;
 
       # 主机事实：这台 VM 上沿用安装时创建的账号（D11，第一阶段固定）。
       userName = "nixos";
@@ -62,32 +62,57 @@
             { _module.args.xnixProfile = lib.recursiveUpdate baseProfile override; }
             home-manager.nixosModules.home-manager
             stylix.nixosModules.stylix
-            ({ ... }: {
+            ({ config, ... }: {
               home-manager = lib.mkIf withHome {
                 backupFileExtension = "hm-bak";
                 users.${userName} = {
                   imports = [ ./home/hyprland.nix ];
                   _module.args.xnixProfile = lib.recursiveUpdate baseProfile override;
+                  home.stateVersion = config.xnix.machine.homeStateVersion;
                 };
               };
             })
           ];
         };
 
-      # 求值期 fixture：只求 toplevel 的 drvPath，不进构建。
+      # 求值期 fixture：drvPath 带 derivation context；丢掉 context，
+      # 否则 pkgs.writeText 会依赖整个 NixOS system，nix flake check 会构建全系统（R1-88）。
       mkMachineFixture = name: machine: pkgs.writeText "xnix-check-${name}" (
-        (lib.nixosSystem {
-          inherit system;
-          modules = [
-            ./modules/xnix/machine.nix
-            {
-              system.stateVersion = "26.05";
-              # fixture 只求值不装机，但 NixOS 断言要求根文件系统存在。
-              fileSystems."/" = { device = "/dev/sda2"; fsType = "ext4"; };
-              xnix.machine = machine // { hostName = name; };
-            }
-          ];
-        }).config.system.build.toplevel.drvPath
+        builtins.unsafeDiscardStringContext (
+          (lib.nixosSystem {
+            inherit system;
+            modules = [
+              ./modules/xnix/machine.nix
+              {
+                system.stateVersion = "26.11";
+                nixpkgs.config.allowUnfree = true; # gpu=nvidia fixture
+                # fixture 只求值不装机，但 NixOS 断言要求根文件系统存在。
+                fileSystems."/" = { device = "/dev/sda2"; fsType = "ext4"; };
+                xnix.machine = machine // { hostName = name; };
+              }
+            ];
+          }).config.system.build.toplevel.drvPath
+        )
+      );
+
+      # R3-16：单独保留一个经过 base.nix 的 fixture，验证 base 真的把
+      # machine.nix 带进模块图；否则“删掉 base 的 machine import”测试抓不到。
+      mkBaseFixture = name: machine: pkgs.writeText "xnix-check-base-${name}" (
+        builtins.unsafeDiscardStringContext (
+          (lib.nixosSystem {
+            inherit system;
+            modules = [
+              stylix.nixosModules.stylix
+              ./modules/xnix/base.nix
+              { _module.args.xnixProfile = baseProfile; }
+              {
+                # base.nix 自己设置 stateVersion；这里只补根文件系统。
+                fileSystems."/" = { device = "/dev/sda2"; fsType = "ext4"; };
+                xnix.machine = machine // { hostName = name; };
+              }
+            ];
+          }).config.system.build.toplevel.drvPath
+        )
       );
     in
     assert lib.assertMsg (!(lib.elem "off" hostNames) && !(lib.elem "installer" hostNames))
@@ -97,7 +122,11 @@
         # "全关"对照机：Xnix 去掉桌面（仍带 sshd/pipewire/fcitx5/users.nixos）
         off = mkXnix {
           host = "station";
-          override = { desktop.compositor = "none"; theming.enable = false; };
+          override = {
+            desktop.compositor = "none";
+            desktop.loginManager = "none";
+            theming.enable = false;
+          };
           withHome = false;
         };
 
@@ -139,12 +168,73 @@
           swap = "zram";
         };
 
-        # 改名 host 后仍然成立：没有任何属性名以 .nix 结尾，且枚举非空
+        # R3-16：走 base.nix 的 fixture，证明 base 真的把 machine.nix 带进来了。
+        machine-fixture-base = mkBaseFixture "fixture-base" {
+          firmwareType = "bios";
+          loader = "grub";
+          grubDevice = "/dev/sda";
+          gpu = "none";
+          swap = "none";
+        };
+
+        # R3-18：NVIDIA 路径必须能被求值；否则 open 默认 null 的断言只在真机上炸。
+        machine-fixture-nvidia = mkMachineFixture "fixture-nvidia" {
+          firmwareType = "efi";
+          loader = "systemd-boot";
+          gpu = "nvidia";
+          swap = "zram";
+        };
+
+        # R1-71：保留 hostname 必须在求值期被拒绝，不能等到擦盘后的 5.5。
+        hostname-reserved = pkgs.writeText "xnix-check-hostname" (
+          let
+            rejected = hostName:
+              let
+                cfg = (lib.nixosSystem {
+                  inherit system;
+                  modules = [
+                    ./modules/xnix/machine.nix
+                    {
+                      system.stateVersion = "26.11";
+                      nixpkgs.config.allowUnfree = true;
+                      fileSystems."/" = { device = "/dev/sda2"; fsType = "ext4"; };
+                      xnix.machine = {
+                        inherit hostName;
+                        firmwareType = "bios";
+                        loader = "grub";
+                        grubDevice = "/dev/sda";
+                        gpu = "none";
+                        swap = "none";
+                      };
+                    }
+                  ];
+                }).config;
+              in
+              lib.any
+                (a: !a.assertion && lib.hasInfix "hostName" a.message)
+                cfg.assertions;
+          in
+          if lib.all rejected [ "hardware-foo" "off" "installer" ] then "ok\n"
+          else throw "hostname-reserved: hardware- 前缀/off/installer 没有被拒绝"
+        );
+
+        # R1-82：off 不应该再带图形登录器或 Hyprland session。
+        off-baseline = pkgs.writeText "xnix-check-off" (
+          let cfg = self.nixosConfigurations.off.config; in
+          if !cfg.services.greetd.enable
+             && !cfg.programs.hyprland.enable
+             && cfg.services.displayManager.sessionPackages == [ ]
+          then "ok\n"
+          else throw "off-baseline: off 仍然启用了 greetd/Hyprland session"
+        );
+
+        # 改名 host 后仍然成立：没有任何属性名以 .nix 结尾，且 host 数与文件数一致。
         hosts-enumeration = pkgs.writeText "xnix-check-hosts" (
           if lib.all (n: !(lib.hasSuffix ".nix" n)) (builtins.attrNames self.nixosConfigurations)
-             && builtins.length (builtins.attrNames self.nixosConfigurations) > 2
+             && builtins.length hostNames > 0
+             && builtins.length (builtins.attrNames self.nixosConfigurations) == builtins.length hostNames + 2
           then "ok\n"
-          else throw "hosts/ 枚举异常：nixosConfigurations 里出现了带 .nix 后缀的名字，或枚举为空"
+          else throw "hosts/ 枚举异常：属性名带 .nix 后缀、host 数为空，或 host 数与 nixosConfigurations 不一致"
         );
       };
 

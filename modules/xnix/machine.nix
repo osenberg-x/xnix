@@ -69,6 +69,18 @@ in
       description = "GRUB 安装设备（BIOS 必填，建议 /dev/disk/by-id/... 或 by-path）；EFI 下自动写 nodev，忽略此值。";
     };
 
+    efiCanTouchVariables = mkOption {
+      type = types.bool;
+      default = true;
+      description = "EFI 下是否允许写 NVRAM 启动项；efivars 只读时安装器应写 false。";
+    };
+
+    grubEfiInstallAsRemovable = mkOption {
+      type = types.bool;
+      default = false;
+      description = "EFI + GRUB 时是否安装到 removable 路径；为 true 时 efiCanTouchVariables 必须为 false。";
+    };
+
     gpu = mkOption {
       type = types.enum [ "auto" "nvidia" "amd" "intel" "none" ];
       default = "auto";
@@ -98,6 +110,18 @@ in
       default = null;
       description = "nixos-facter 报告路径；null 表示不启用 facter。";
     };
+
+    stateVersion = mkOption {
+      type = types.str;
+      default = "26.11";
+      description = "该主机的 system.stateVersion；首次真实安装时写入，之后不再随 NixOS 升级修改。";
+    };
+
+    homeStateVersion = mkOption {
+      type = types.str;
+      default = "26.11";
+      description = "该主机的 home.stateVersion；首次真实安装时写入，之后不再随 NixOS 升级修改。";
+    };
   };
 
   config = {
@@ -109,7 +133,13 @@ in
     boot.loader.grub.enable = cfg.loader == "grub";
     boot.loader.systemd-boot.enable = cfg.loader == "systemd-boot";
 
-    boot.loader.efi.canTouchEfiVariables = lib.mkIf (cfg.firmwareType == "efi") true;
+    boot.loader.efi.canTouchEfiVariables =
+      lib.mkIf (cfg.firmwareType == "efi") cfg.efiCanTouchVariables;
+
+    # efivars 只读时走 removable 路径；nixpkgs 要求它与 canTouch 互斥。
+    boot.loader.grub.efiInstallAsRemovable =
+      lib.mkIf (cfg.loader == "grub" && cfg.firmwareType == "efi")
+        cfg.grubEfiInstallAsRemovable;
 
     # EFI + GRUB：device 必须写 nodev，否则触发 mirroredBoots 断言（R1-58/C5-A）。
     # 同一 attrset 里不能写两次同名键，所以 EFI/BIOS 在这里合流。
@@ -123,14 +153,24 @@ in
       lib.mkIf (gpuResolved != "none")
         (if gpuResolved == "nvidia" then [ "nvidia" ] else [ "modesetting" ]);
     hardware.nvidia.modesetting.enable = lib.mkIf (gpuResolved == "nvidia") true;
+    # 26.11 的 nvidia 驱动（>=560）仍把 open 默认设为 null，NixOS 在
+    # services.xserver.videoDrivers 含 nvidia 时断言 open != null；必须显式选一个。
+    hardware.nvidia.open = lib.mkIf (gpuResolved == "nvidia") false;
     hardware.graphics.extraPackages =
       lib.mkIf (gpuResolved == "intel") [ pkgs.intel-media-driver ];
 
     zramSwap.enable = lib.mkIf (cfg.swap == "zram") true;
+    # swap = none 的语义是“没有 swap”，包括 hardware 文件里检测到的 swap 分区。
+    swapDevices = lib.mkIf (cfg.swap == "none") (lib.mkForce [ ]);
     hardware.enableRedistributableFirmware = cfg.firmware;
 
     hardware.facter.reportPath = lib.mkIf (cfg.facterReport != null) cfg.facterReport;
     hardware.facter.detected.graphics.enable = lib.mkIf disableFacterGraphics false;
+    # facter 的 AMD 子模块不检查父 graphics.enable，会独立写
+    # services.xserver.videoDrivers = [ "modesetting" ]。只有选中 amd 时才让它生效，
+    # 否则 gpu=none / 混合卡解析 none / 手选 nvidia/intel 都会被它偷偷加回 modesetting。
+    hardware.facter.detected.graphics.amd.enable =
+      lib.mkIf (gpuResolved != "amd") false;
 
     # base.nix 只负责开 sshd；密码开关的唯一来源在这里（R1-40）
     services.openssh.settings.PasswordAuthentication = cfg.sshPasswordLogin;
@@ -155,6 +195,17 @@ in
       {
         assertion = builtins.match "^[a-z0-9][a-z0-9-]{0,31}$" cfg.hostName != null;
         message = "xnix.machine: hostName 必须匹配 ^[a-z0-9][a-z0-9-]{0,31}$";
+      }
+      {
+        assertion =
+          !(lib.hasPrefix "hardware-" cfg.hostName)
+          && cfg.hostName != "off"
+          && cfg.hostName != "installer";
+        message = "xnix.machine: hostName 不能以 hardware- 开头，也不能是 off/installer（会与 flake 的 hardware 过滤或字面量配置冲突）";
+      }
+      {
+        assertion = !(cfg.grubEfiInstallAsRemovable && cfg.efiCanTouchVariables);
+        message = "xnix.machine: grubEfiInstallAsRemovable = true 时 efiCanTouchVariables 必须为 false";
       }
     ];
   };

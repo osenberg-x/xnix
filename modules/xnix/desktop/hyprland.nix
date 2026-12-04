@@ -8,20 +8,20 @@ in
       enable = true;
       xwayland.enable = true;          # 默认即 true；写出来是为了"物化可见"
       withUWSM = false;                # P0 用 start-hyprland
-      # package 保持默认 pkgs.hyprland（26.05 = 0.55.4）
+      # package 保持默认 pkgs.hyprland（26.11 = 0.57.2）
       # portalPackage 保持默认 xdg-desktop-portal-hyprland
-      # systemd.setPath.enable 保持默认（0.55.4 上为 false，别开）
+      # systemd.setPath.enable 保持默认（0.57.2 上为 false，别开）
     };
 
     # 上游 module 已自动做，重复写只会制造冲突，不要碰：
     #   environment.systemPackages = [ package ]
     #   environment.pathsToLink = [ "/share/hypr" ]（lua stub）
-    #   security.wrappers.Hyprland（cap_sys_nice+ep）
+    #   26.11 起上游不再装 cap_sys_nice wrapper，改由 rtkit 处理实时调度；base 已开 security.rtkit
     #   xdg.portal.{enable, extraPortals=[xdph], configPackages}
     #   services.displayManager.sessionPackages = [ package ]（DM 能列出 Hyprland 会话）
 
     # 锁屏用 swaylock + hypridle。原方案用 hyprlock，但 hyprlock 0.9.5 在
-    # Hyprland 0.55.4 + vmwgfx（无显式 dmabuf modifier）上做 screencopy 时
+    # Hyprland 0.57.2 + vmwgfx（无显式 dmabuf modifier）上做 screencopy 时
     # 被拒：`wl_display: error 1: invalid arguments for
     # zwlr_screencopy_frame_v1#N.copy` → hyprlock.cpp:412 ASSERTION FAILED。
     # 这不是配置问题，换有 ext-session-lock-v1 的 swaylock。

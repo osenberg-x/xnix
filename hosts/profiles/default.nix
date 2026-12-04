@@ -1,11 +1,11 @@
 {
-  # 这不是 NixOS option，是普通 attrset：fnix 写回时没有类型/优先级陷阱
+  # 这不是 NixOS option，是普通 attrset：xnix 写回时没有类型/优先级陷阱
   # 机器事实（hostname/timezone/locale）已移到 xnix.machine 与 base.nix（§14.4）
 
   desktop = {
     compositor = "hyprland";        # "hyprland" | "wayfire" | "sway" | "none"
     keymap = "omarchy-like";        # 对应 home/keybinds/<name>.nix
-    configType = "hyprlang";        # 必须显式：HM 默认随 home.stateVersion 漂到 "lua"
+    configType = "lua";             # Hyprland 0.57 只支持 Lua（hyprlang 在 0.57 移除）
     notifications = "mako";         # "mako" | "swaync" | "none"
     launcher = "fuzzel";            # "fuzzel" | "anyrun" | "none"
     # "hyprpaper" | "swaybg"。本 VM 的 vmwgfx 没有显式 DRM modifier，

@@ -13,22 +13,25 @@ let
 in
 {
   config = lib.mkIf on {
-    home.stateVersion = "26.05";
-
     wayland.windowManager.hyprland = {
       enable = true;
       package = null;                      # 系统层已装；HM 用 mkIf (package != null) 守卫，安全
+      # HM 的 Hyprland 模块在 portalPackage != null 时会再开一份 xdg.portal；
+      # 但 package=null 让它的 configPackages 为空，HM 26.11 因此报
+      # “xdg-desktop-portal 1.17 ... configPackages” 警告，且与系统层
+      # programs.hyprland 的 portal 配置重复。portal 统一交给系统层。
+      portalPackage = null;
       configType = p.desktop.configType;   # 显式 pin，见 §2.2
       settings = lib.recursiveUpdate preset {
         # 本 VM 的 vmwgfx 报 physical size 0x0，Hyprland 自动推断成 scale 2.0
         # （1280x800 逻辑只剩 640x400）；显式钉 1.0。
-        monitor = [ ", preferred, auto, 1" ];
+        monitor = [ { output = ""; mode = "preferred"; position = "auto"; scale = 1; } ];
       };                                   # 一个 col.* 都不写，颜色全归 Stylix
       systemd.enable = true;               # hyprland-session.target + dbus-activation-env
       # 不设 plugins：上游模块自己会 plugins = lib.optional wf-shell...，用户层再传会重复
     };
 
-    # HM 26.05 的 waybar 默认 systemd.enable = false，且没有任何默认 settings；
+    # 当前 HM（26.11）的 waybar 默认 systemd.enable = false，且没有任何默认 settings；
     # 不显式给这两项，装出来只有一个 style.css，waybar 根本起不来。
     programs.waybar = {
       enable = true;
@@ -151,7 +154,7 @@ in
         Install.WantedBy = [ "hyprland-session.target" ];
       };
 
-      # HM 26.05 的 mako 模块只写配置、不建服务，得自己拉起来。
+      # 当前 HM（26.11）的 mako 模块只写配置、不建服务，得自己拉起来。
       mako = lib.mkIf makoOn {
         Unit.Description = "mako 通知守护";
         Service.ExecStart = "${pkgs.mako}/bin/mako";

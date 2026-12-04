@@ -87,7 +87,7 @@ def main():
     # 左上角只留一个低调的字标，不抢桌面
     d = ImageDraw.Draw(img)
     d.text((72, 58), "Xnix", font=ImageFont.truetype(FONTS["mono_bold"], 58), fill=(235, 219, 178))
-    d.text((76, 128), "26.05  ·  常用命令", font=ImageFont.truetype(FONTS["cjk"], 18), fill=(120, 112, 100))
+    d.text((76, 128), "26.11  ·  常用命令", font=ImageFont.truetype(FONTS["cjk"], 18), fill=(120, 112, 100))
 
     # 半透明面板 + 细边框
     panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -98,7 +98,7 @@ def main():
     d = ImageDraw.Draw(img)
     px0, py0, px1, py1 = PANEL
     d.text((px0 + 24, py0 + 16), "常用命令", font=ImageFont.truetype(FONTS["cjk_bold"], 21), fill=BLUE)
-    tag = "Xnix Linux 26.05"
+    tag = "Xnix Linux 26.11"
     tf = ImageFont.truetype(FONTS["mono"], 12)
     d.text((px1 - 24 - d.textlength(tag, font=tf), py0 + 24), tag, font=tf, fill=(120, 112, 100))
     d.rectangle([px0 + 24, py0 + 52, px1 - 24, py0 + 53], fill=RULE)

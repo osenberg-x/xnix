@@ -28,7 +28,7 @@
     pulse.enable = true;
   };
 
-  # 中文输入：26.05 里 `i18n.inputMethod.enabled` 已标记 deprecated（仍可用但会告警），
+  # 中文输入：26.05 起 `i18n.inputMethod.enabled` 已标记 deprecated（26.11 仍可用但会告警），
   # 改用新写法 type + enable = true。
   i18n.inputMethod = {
     enable = true;
@@ -66,7 +66,7 @@
     '')
   ];
 
-  # 字体（属性名已在 26.05 包库核对：noto-fonts-cjk 已改名）
+  # 字体（属性名已在 26.11 包库核对：noto-fonts-cjk 已改名）
   fonts.packages = with pkgs; [
     noto-fonts noto-fonts-cjk-sans noto-fonts-cjk-serif noto-fonts-color-emoji
   ];
@@ -93,5 +93,6 @@
   system.nixos.distroName = "Xnix";
   system.nixos.distroId = "xnix";
 
-  system.stateVersion = "26.05";
+  # 每台主机的兼容基线：station 在 host 文件里写 26.11；首次真实安装后锁定。
+  system.stateVersion = config.xnix.machine.stateVersion;
 }

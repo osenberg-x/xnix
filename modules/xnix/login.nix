@@ -1,7 +1,7 @@
 { config, lib, pkgs, xnixProfile, ... }:
 let
   p = xnixProfile;
-  loginOn = p.desktop.loginManager != "none";
+  loginOn = p.desktop.loginManager != "none" && config.xnix.enable;
   useRegreet = p.desktop.loginManager == "regreet";
 
   # vmwgfx 没有显式 DRM modifier：GTK4 的 GL/dmabuf 路径会被合成器断开，
@@ -17,10 +17,20 @@ let
       (n: config.users.users.${n}.isNormalUser or false)
       (builtins.attrNames config.users.users));
 
+
   # Stylix 的 regreet target 已经负责：壁纸、GTK 命名色（它的 gtk.css 模板）、
   # 字体、光标、图标、深浅色。这里只加几条排版微调，别再自己写颜色，
-  # 否则会和 stylix 的 programs.regreet.extraCss 冲突。
+  # 否则会和 stylix 的 services.displayManager.regreet.extraCss 冲突。
   cardCss = ''
+    /* R3-25：ReGreet 0.5.0 把 background.path 当循环媒体加载，静态图也会
+       持续重开文件；fd 涨到 1024 后 GTK 建 shm cursor 失败、SIGTRAP。
+       改用 CSS 画壁纸，避开 background.path。 */
+    window, window.background {
+      background-image: url("file://${p.theming.wallpaper}");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
     .login-box, list.user-list, entry, button, .card {
       border-radius: 12px;
     }
@@ -38,7 +48,7 @@ in
       settings.terminal.vt = 1;
     };
 
-    # 让 greeter 的会话菜单列出 Hyprland（hyprland.desktop 的 Exec 是 start-hyprland）
+    # 让 greeter 的会话菜单列出 Hyprland（hyprland.desktop 的 Exec 是 start-hyprland）。
     services.displayManager.sessionPackages = [ config.programs.hyprland.package ];
 
     # greetd 的 greeter 会话是 class=greeter，pam_systemd（和 greetd 自己）
@@ -64,11 +74,14 @@ in
       wants = [ "seatd.service" ];
     };
 
-    programs.regreet = lib.mkIf useRegreet {
+    services.displayManager.regreet = lib.mkIf useRegreet {
       # stylix 的 target 会按 stylix.targets.regreet.enable 给这个选项写 false，
       # 所以这里必须 mkForce。
       enable = lib.mkForce true;
       settings = {
+        # R3-25：见 cardCss；不要给 background.path，否则 ReGreet 0.5.0
+        # 在 GTK 4.24 上会泄漏图片 fd 并最终 SIGTRAP。
+        background = lib.mkForce { fit = "Cover"; };
         appearance.greeting_msg = "Xnix";
         widget.clock = {
           format = "%A, %e %B  %H:%M";
@@ -82,7 +95,7 @@ in
       };
     };
 
-    # 覆盖 programs.regreet 生成的 default_session.command，只为在 cage 前面
+    # 覆盖 services.displayManager.regreet 生成的 default_session.command，只为在 cage 前面
     # 补几句 export（原因见上面注释）。
     #
     # 下面两句只在 virtualisation.vmware.guest.enable 时拼进去（实体机走默认 GL）。
@@ -107,7 +120,7 @@ in
         + vmwgfxCursorEnv
         + "exec "
         + "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -d -- "
-        + "${config.programs.regreet.package}/bin/regreet'"
+        + "${config.services.displayManager.regreet.package}/bin/regreet'"
       );
     };
 
@@ -116,7 +129,7 @@ in
       extraCss = cardCss;
     };
 
-    # ReGreet 0.3.0 只按“上次会话”缓存预选会话（model.rs 里 active_session_id
+    # ReGreet（0.5.0）只按“上次会话”缓存预选会话（model.rs 里 active_session_id
     # 初值是 None），首次登录下拉框是空的；直接点 Login 会退化成用登录 shell
     # 启动会话。这里把缓存预置成第一次正常登录后的样子：默认用户 + Hyprland。
     systemd.services.regreet-default-session = lib.mkIf useRegreet {

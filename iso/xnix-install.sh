@@ -19,6 +19,7 @@ done
 if [[ -e "$root/etc/nixos/xnix" ]]; then
   echo "目标已存在：$root/etc/nixos/xnix（先手动移走或改名）" >&2; exit 1
 fi
+mkdir -p "$root/etc/nixos"
 cp -rL "$src" "$root/etc/nixos/xnix"
 [[ -e "$root/etc/nixos/xnix/hosts/$host.nix" ]] || { echo "没有 host: $host"; exit 1; }
 

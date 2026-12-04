@@ -9,7 +9,7 @@ in
       image = p.theming.wallpaper;
       base16Scheme = "${pkgs.base16-schemes}/share/themes/${p.theming.scheme}.yaml";
 
-      # 只在这里写 NixOS 层存在的 target（实测集合见 stylix release-26.05：
+      # 只在这里写 NixOS 层存在的 target（实测集合见 stylix release-26.11：
       # chromium console feh fish font-packages fontconfig glance gnome
       # gnome-text-editor grub gtk gtksourceview kmscon lightdm limine
       # nixos-icons nixvim nvf plymouth qt regreet spicetify）。

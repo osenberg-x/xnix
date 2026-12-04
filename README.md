@@ -1,6 +1,6 @@
 # Xnix · P0（VM 版）
 
-NixOS 26.05 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1.7）实现，
+NixOS 26.11 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1.7）实现，
 并针对这台 VMware 虚机的真实事实做了适配（差异见 [NOTES.md](NOTES.md)）。
 
 ## 关于名字
@@ -9,24 +9,27 @@ NixOS 26.05 + Hyprland + Stylix 的声明式配置集，按 `nixos-impl.md`（v1
 意图定型。对外统一写 **Xnix Linux**：`xnix` 在旧词典里同时是 `*nix` 的通名
 （Unix/Linux 的统称），GitHub/Gitee 上也各有一个同名的 hobby kernel，加 "Linux"
 后搜索与发布不混淆。系统标识见 `/etc/os-release`：`NAME="Xnix"`、`ID=xnix`、
-`PRETTY_NAME="Xnix 26.05 (Yarara)"`。
+`PRETTY_NAME="Xnix 26.11 (Zokor)"`（26.11 基线待实体机验证）。
 
-## 当前状态（本机，2026-11-30）
+## 当前状态（26.11 VM 已切换并重启；实体机待验证）
 
-- 系统即本仓库配置：NixOS 26.05 + Hyprland 0.55.4，hostname `station`，
-  `home-manager-nixos.service` active，`systemctl --failed` 为空。
-- **图形桌面已跑通**：开 3D 后 `start-hyprland` 进 Hyprland；waybar、mako、
+- 当前系统：NixOS 26.11 + Hyprland 0.57.2（Lua 配置）+ ReGreet 0.5.0，hostname `station`。`nix flake check`、`nixos-rebuild build`、`nix build .#iso` 均通过；VM 已 `switch` + reboot，greetd PAM 登录和桌面实测通过，`systemctl --failed` 为空。
+- 26.05 是上一版实测记录（Hyprland 0.55.4）；26.05→26.11 的差异与坑见 NOTES §19。
+- **图形桌面已跑通**：`start-hyprland` 进 Hyprland 0.57.2；waybar、mako、
   fuzzel、foot、swaybg 壁纸、swaylock 锁屏均实测可用，坑与结论见 NOTES §13。
 - **图形登录已跑通**：tty1 上是 greetd + ReGreet（Rust）+ cage 的登录界面，
-  选 `nixos` 输密码即进 Hyprland；坑与结论见 NOTES §14。
+  选 `nixos` 输密码即进 Hyprland；跨版本 switch 后必须重启 greetd 或重启系统，
+  否则旧 greetd 进程会撞新 PAM 模块的 glibc，见 NOTES §19。
 - **登录界面的鼠标已修好**：Mesa/vmwgfx 默认不画指针（缺 `XCURSOR_THEME`），
   现在显式给 Adwaita 主题 + `WLR_NO_HARDWARE_CURSORS=1`，见 NOTES §15。
-- 与方案不同的两处替代：hyprpaper → swaybg（vmwgfx 的 dmabuf modifier 问题）、
-  hyprlock → swaylock（screencopy 在本栈崩）。
+- **ReGreet 背景改用 CSS**：0.5.0 的 `background.path` 会持续泄漏图片 fd，
+  约 1–2 分钟后 GTK 建 cursor shm 失败并 SIGTRAP；改用 `extraCss` 画壁纸，见 NOTES §19。
+- 与方案不同的替代：hyprpaper → swaybg（vmwgfx 的 dmabuf modifier 问题）、
+  hyprlock → swaylock（screencopy 在本栈崩）、Hyprland 0.57 的 hyprlang → Lua。
 - 背景是**常用命令速查壁纸**（`assets/commands.jpg`）：右下角一块约 1/4 屏的
   两栏面板（系统/重建 + Hyprland 键位），其余留白；生成脚本
   `assets/make-commands-wallpaper.py`；想换回纯字标版把
-  `hosts/profiles/station.nix` 里 `theming.wallpaper` 指向 `../../assets/wallpaper.jpg`。
+  `hosts/profiles/default.nix` 里 `theming.wallpaper` 指向 `../../assets/wallpaper.jpg`。
 - 维护入口：`ssh nixos@192.168.98.184`（密码 `nixos`，sudo 同密码）。
 
 
@@ -37,7 +40,7 @@ flake.nix                  # 入口：station / off / installer 三个配置
 hosts/
   station.nix              # 这台机器的事实（引导、账号、服务、国内源）
   hardware-station.nix     # nixos-generate-config 产出的硬件事实
-  profiles/station.nix     # ★ 唯一意图面：换主题/换键位/加软件只改这里
+  profiles/default.nix     # ★ 唯一意图面：换主题/换键位/加软件只改这里
 modules/xnix/
   options.nix              # xnix.enable / xnix.desktop.live
   desktop/hyprland.nix     # 系统层 Hyprland

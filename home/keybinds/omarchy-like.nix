@@ -1,14 +1,16 @@
-# 只写与 default 的差异
+# 只写与 default 的差异（Lua 版）。
 { lib, pkgs, ... }:
-let base = import ./hyprland-default.nix { inherit lib pkgs; };
+let
+  base = import ./hyprland-default.nix { inherit lib pkgs; };
+  bind = keys: dispatcher: {
+    _args = [ keys (lib.generators.mkLuaInline dispatcher) ];
+  };
 in
 lib.recursiveUpdate base {
-  general.gaps_out = 14;
-  # togglesplit 在 0.55 里是 dwindle 的 layoutmsg，不是顶层 dispatcher
-  # （--verify-config 会报 Invalid dispatcher: togglesplit）。
+  config.general.gaps_out = 14;
   bind = base.bind ++ [
-    "SUPER, W, layoutmsg, togglesplit"
-    "SUPER, F, fullscreen,"
-    "SUPER SHIFT, RETURN, layoutmsg, togglesplit"
+    (bind "SUPER + W" ''hl.dsp.layout("togglesplit")'')
+    (bind "SUPER + F" "hl.dsp.window.fullscreen()")
+    (bind "SUPER + SHIFT + RETURN" ''hl.dsp.layout("togglesplit")'')
   ];
 }
